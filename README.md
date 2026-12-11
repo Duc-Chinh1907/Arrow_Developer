@@ -66,6 +66,7 @@ arrow gen OrderService --dry-run                       # chạy đủ nhưng kh�
 arrow gen OrderService --no-metrics --rounds 3         # bỏ đo chất lượng, tối đa 3 vòng sửa
 arrow gen OrderService --no-pit                        # không đo mutation (PIT, bước đo lâu nhất)
 arrow gen OrderService --max-tokens 50000              # ngân sách token của cả run
+arrow gen OrderService --c0 OrderServiceTest.java      # sửa một bộ test có sẵn thay vì sinh mới
 arrow inspect OrderService                             # chỉ phân tích project, không gọi model
 arrow history                                          # các run đã chạy
 arrow show <run> OrderService                          # chi tiết từng vòng sửa
@@ -75,6 +76,8 @@ Run bị ngắt (Ctrl+C, mất mạng, hết ngân sách token) chạy tiếp đ
 
 Quy trình sinh test lần đầu (c0) mặc định đưa cấu hình project vào prompt (`zero_shot_project_aware`). Để thử hai quy trình khác của nghiên cứu: `arrow config set prompts.strategy zero_shot` hoặc `few_shot` (2 ví dụ có sẵn); hai quy trình này không cho model biết test framework của project nên dễ lỗi biên dịch hơn. Trả về mặc định: `arrow config unset prompts.strategy`.
 
+Bộ test VALID chỉ có nghĩa là test đạt trên code hiện tại. ARROW cảnh báo trước khi hỏi ghi file khi bộ test không gọi method nào của class, hoặc khi vòng sửa đã đổi kỳ vọng cho khớp code (code có thể có bug): đọc lại bộ test trước khi ghi.
+
 Lần chạy sau trên cùng project (project, build và JDK không đổi, trong 7 ngày) dùng lại kết quả chạy test sẵn có đã đo, nên nhanh hơn lần đầu. `--fresh-baseline` buộc đo lại.
 
 ### Phiên tương tác
@@ -82,7 +85,7 @@ Lần chạy sau trên cùng project (project, build và JDK không đổi, tron
 Gõ `arrow` không kèm lệnh để mở phiên:
 
 ```
- ARROW · LLM unit test generation for Java · v0.2.0
+ ARROW · LLM unit test generation for Java · v0.3.0
  project  my-project  (Maven · Java 17 · JUnit 5)
  model    gpt-x · api.example.com · repair adaptive N=5
 arrow> /gen
