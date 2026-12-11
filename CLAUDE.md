@@ -220,3 +220,5 @@ It is the product version of the team's research framework. There is **no resear
   - `BuildFailureClassifier.IsMissingArtifact` knows Maven 3.9 BOM/parent/annotation-processor failures; `MissingArtifactLine` for the message; the other JDKs are still tried;
   - `SuiteChecks` + `B3.SuiteWarning` (P04 §7.1): `no_cut_method_called` (java-helper `called_methods`, classes only) and `changed_expectations` (`FinalTestSuite.ChangedExpectations`). Warnings only.
   - Not done, to decide after TN: a hanging test as a test outcome instead of INFRA (L01–L05), an embedded-DB hint in the prompt (B01–B05).
+  - Merged as PR #52; synced to the team repo as its PR #14.
+- 0.3.0 released from PR `gd8/v0.3.0` with the tag `v0.3.0` (11/12/2026): `prompts.strategy`, confirmed regressions, `team-v1` prompts, `repair.mechanism`, 12 rounds, `--c0`, and the changes of PR #52.
