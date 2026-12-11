@@ -63,6 +63,7 @@ public sealed record StepTimings(double Checkout, double Locate, double Plan, do
 /// <param name="Warnings">Warnings of the checkout and the class listing.</param>
 /// <param name="CheckoutSeconds">Time to get the code.</param>
 /// <param name="LocateSeconds">Time to list the classes.</param>
+/// <param name="Unparsed">Source files that java-helper could not parse (path relative to the project root), so their classes are not in <paramref name="Classes"/>.</param>
 public sealed record ProjectWorkspace(
     SourceCheckout Checkout,
     BuildLayout Layout,
@@ -70,7 +71,13 @@ public sealed record ProjectWorkspace(
     IReadOnlyList<string> TestRoots,
     IReadOnlyList<string> Warnings,
     double CheckoutSeconds,
-    double LocateSeconds);
+    double LocateSeconds,
+    IReadOnlyList<UnparsedFile>? Unparsed = null);
+
+/// <summary>A source file that java-helper could not parse.</summary>
+/// <param name="Path">Path relative to the project root, with <c>/</c>.</param>
+/// <param name="Error">The parse error, with its position.</param>
+public sealed record UnparsedFile(string Path, string Error);
 
 /// <summary>Result of block 1 for one CUT (P01 §8).</summary>
 /// <param name="Outcome">OK, BLOCKED or INFRA; never throws for a broken project.</param>

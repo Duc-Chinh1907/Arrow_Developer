@@ -48,14 +48,21 @@ public sealed class ProjectAnalyzer(
         var testRoots = SourceRoots(checkout.Root, layout, "src/test/java");
 
         var warnings = new List<string>(checkout.Warnings);
-        var classes = await ListClassesAsync(checkout.Root, roots, warnings, ct).ConfigureAwait(false);
-        return new ProjectWorkspace(checkout, layout, classes, testRoots, warnings, checkoutSeconds, watch.Elapsed.TotalSeconds);
+        var unparsed = new List<UnparsedFile>();
+        var classes = await ListClassesAsync(checkout.Root, roots, warnings, ct, unparsed).ConfigureAwait(false);
+        return new ProjectWorkspace(checkout, layout, classes, testRoots, warnings, checkoutSeconds, watch.Elapsed.TotalSeconds, unparsed);
     }
 
     public async Task<LocateResult> LocateAsync(ProjectWorkspace workspace, string query, CancellationToken ct)
     {
         var normalized = NormalizeQuery(workspace, query);
         var result = ClassLocator.Locate(workspace.Classes, normalized, workspace.TestRoots);
+        if (result is LocateResult.Failed { Code: ErrorCodes.B1CutMissing } && ClassLocator.Unparsable(workspace.Unparsed ?? [], normalized) is { } unparsable)
+        {
+            // The class is there but its file does not parse: say so instead of "no such class" (team test S01–S05, 11/12/2026).
+            return unparsable;
+        }
+
         if (result is not LocateResult.Failed { Code: var code } || code != ErrorCodes.B1CutMissing || !normalized.EndsWith(".java", StringComparison.OrdinalIgnoreCase))
         {
             return result;
@@ -294,7 +301,7 @@ public sealed class ProjectAnalyzer(
         return names;
     }
 
-    private async Task<List<ClassCandidate>> ListClassesAsync(string root, IReadOnlyList<string> roots, List<string> warnings, CancellationToken ct)
+    private async Task<List<ClassCandidate>> ListClassesAsync(string root, IReadOnlyList<string> roots, List<string> warnings, CancellationToken ct, List<UnparsedFile>? unparsed = null)
     {
         if (roots.Count == 0)
         {
@@ -306,6 +313,7 @@ public sealed class ProjectAnalyzer(
         if (result.Errors.Count > 0)
         {
             warnings.Add($"{result.Errors.Count} file .java không đọc được (ví dụ {Relative(root, result.Errors[0].Path)}: {result.Errors[0].Error}).");
+            unparsed?.AddRange(result.Errors.Select(e => new UnparsedFile(Relative(root, e.Path), e.Error)));
         }
 
         if (result.Truncated)

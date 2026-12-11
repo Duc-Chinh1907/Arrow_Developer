@@ -31,6 +31,10 @@
     "message": "{query} is an interface, an annotation, a nested class, or lies in the test folder.",
     "hint": "Choose a concrete class."
   },
+  "B1_CUT_UNPARSABLE": {
+    "message": "The file of class {query} has a Java syntax error, so the class cannot be read.",
+    "hint": "Fix the syntax error at the reported position and run again; ARROW only generates tests for code that compiles."
+  },
   "B1_MODULE_MISMATCH": {
     "message": "Could not tell which module contains the CUT: module root {module_root}, build root {build_root}.",
     "hint": "Check the two paths above; use \"arrow inspect\" to see how ARROW reads the project."

@@ -137,6 +137,14 @@ public sealed record FinalTestSuite
     /// <summary>The error behind <c>infra</c> and <c>stopped</c>; null otherwise.</summary>
     [JsonIgnore]
     public ErrorInfo? Error { get; init; }
+
+    /// <summary>
+    /// When the chain ended VALID after repair rounds: the failures of c0 and of the rounds that ended ASSERTION, one per test method,
+    /// in order. The repair changed those expectations to match the code, which hides a bug of the code when the first expectation was
+    /// the intended one (team test K01, K03, 11/12/2026). Empty otherwise.
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyList<FailureInfo> ChangedExpectations { get; init; } = [];
 }
 
 /// <summary>Runs the repair chain of a CUT (P04 §6–7).</summary>
@@ -201,6 +209,11 @@ public sealed class RepairRunner(
 
         var policy = RepairPolicies.Create(options.Mechanism, new ChainVersion(0, c0, c0Result, diagnoser.Diagnose(c0Result, c0, task.Metadata)), task.CutFqn, options.EarlyStopP);
         var totals = new Totals();
+        if (c0State == VerificationState.Assertion)
+        {
+            totals.AssertionFailures.AddRange(c0Result.Failures);
+        }
+
         StopReason? stop = null;
         ErrorInfo? error = null;
         var round = 0;
@@ -275,6 +288,9 @@ public sealed class RepairRunner(
             Verify = best.Verify,
             LlmCalls = totals.Calls,
             Error = error,
+            ChangedExpectations = best.State == VerificationState.Valid && best.Round > 0
+                ? totals.AssertionFailures.Where(f => !string.IsNullOrWhiteSpace(f.Message)).DistinctBy(f => f.Method).ToList()
+                : [],
         };
         Write(task, suite);
         Report(task, ArrowEventTypes.B3Final,
@@ -303,6 +319,8 @@ public sealed class RepairRunner(
         public double? Cost { get; set; }
 
         public int Calls { get; set; }
+
+        public List<FailureInfo> AssertionFailures { get; } = [];
     }
 
     /// <summary>One round: request, model, verification (unless the code is new and usable), decision.</summary>
@@ -344,6 +362,10 @@ public sealed class RepairRunner(
             }
 
             diagnosis = verify.State == VerificationState.Valid ? null : diagnoser.Diagnose(verify, candidate, task.Metadata);
+            if (verify.State == VerificationState.Assertion)
+            {
+                totals.AssertionFailures.AddRange(verify.Failures);
+            }
         }
 
         var decision = policy.Apply(new RoundOutcome(request, candidate, verify, diagnosis)) with

@@ -63,6 +63,12 @@ public static class ArrowEventTypes
     public const string B3Round = "B3.Round";
     public const string B3Final = "B3.Final";
 
+    /// <summary>
+    /// A VALID suite to look at before writing it (team test 11/12/2026): it calls no method of the CUT, or the repair changed
+    /// expectations that failed to match the code. Data <c>kind</c>: <c>no_cut_method_called</c> or <c>changed_expectations</c>.
+    /// </summary>
+    public const string B3SuiteWarning = "B3.SuiteWarning";
+
     // Block 4 (P05 §9)
     public const string B4ToolStart = "B4.ToolStart";
     public const string B4ToolDone = "B4.ToolDone";

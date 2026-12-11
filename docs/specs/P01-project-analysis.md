@@ -111,6 +111,7 @@ Gồm `run_id`, đường dẫn `work/<run_id>/`, `RunHandle` (P09 §5), `Cancel
    - **Tên ngắn:** khớp tên đơn giản, phân biệt hoa thường; không có thì khớp không phân biệt hoa thường.
 4. **Kết quả khớp:**
    - **0 kết quả:** `BLOCKED`, `B1_CUT_MISSING`, kèm tối đa 5 tên gần giống (khoảng cách Levenshtein ≤ 2, hoặc chứa chuỗi đã gõ).
+   - **0 kết quả, nhưng query trỏ tới một file java-helper không parse được** (`list_classes` trả lỗi cho file đó): `BLOCKED`, `B1_CUT_UNPARSABLE`, kèm đường dẫn và lỗi cú pháp (vị trí, ký tự). Query khớp file khi là đường dẫn `.java`, khi là FQN có thư mục và tên file trùng, hoặc khi là tên ngắn trùng tên file (không phân biệt hoa thường nếu cần). Thêm 11/12/2026 sau đợt kiểm thử 55 project của nhóm (S01–S05): trước đó lỗi cú pháp ra `B1_CUT_MISSING` với gợi ý "dùng FQN", sai hướng.
    - **Đúng 1 kết quả:** dùng luôn.
    - **Nhiều kết quả:** trả `AmbiguousCut` với danh sách FQN để CLI cho chọn. Không chọn được (P08 §4.3) thì `B1_CUT_AMBIGUOUS`.
 5. **Kiểm tra loại:**
@@ -206,7 +207,7 @@ mvn -f pom.xml [-pl <m> -am] <cờ chung> -DskipTests test-compile
 4. **Chia nhóm:** `direct` (scope compile, runtime, provided) và `test` (scope test).
 5. **Lỗi tải dependency:**
    - lỗi mạng hay timeout: thử 3 lần; vẫn lỗi thì `INFRA`, `B1_DEPENDENCY_RESOLUTION`;
-   - artifact không tồn tại (`Could not find artifact`): `BLOCKED`, cùng mã, gợi ý kiểm tra repository riêng hay `settings.xml` của người dùng.
+   - artifact không tồn tại: `BLOCKED`, cùng mã, gợi ý kiểm tra repository riêng hay `settings.xml` của người dùng. Nhận ra qua `Could not find artifact`, `Could not resolve dependencies`, `The following artifacts could not be resolved` (Maven 3.9, cả BOM nhập và annotation processor), `Non-resolvable import POM`, `Non-resolvable parent POM`, và `Could not resolve all files|dependencies|artifacts for configuration` của Gradle. Thông báo nêu dòng có tên artifact, không phải dòng `[ERROR]` đầu tiên. Bổ sung 11/12/2026 (đợt kiểm thử 55 project, D02 thiếu BOM và D05 thiếu annotation processor từng ra `B1_BASELINE_BUILD_FAILED`). Vẫn thử các JDK còn lại: một dependency có thể chỉ có ở profile theo JDK (ví dụ `tools.jar` của JDK 8).
 6. **`settings.xml` và proxy:** Maven dùng `~/.m2/settings.xml` của người dùng như bình thường, nên mirror hay proxy công ty vẫn có hiệu lực. ARROW không ghi đè file này.
 
 ### 4.5 Test framework (R01 §4.5)
@@ -457,6 +458,7 @@ public sealed record ProjectAnalysis(
 | `B1_CUT_MISSING` | BLOCKED | Không tìm được class | In tên gần giống; dùng FQN hoặc đường dẫn file |
 | `B1_CUT_AMBIGUOUS` | BLOCKED | Nhiều class cùng tên, không chọn được | Dùng FQN |
 | `B1_CUT_NOT_TESTABLE` | BLOCKED | Interface, annotation, class lồng, hoặc file nằm trong test root | Chọn class cài đặt |
+| `B1_CUT_UNPARSABLE` | BLOCKED | File của class có lỗi cú pháp Java (Mục 3.3 bước 4) | Sửa lỗi ở vị trí đã báo; ARROW chỉ sinh test cho code biên dịch được |
 | `B1_MODULE_MISMATCH` | BLOCKED | Không xác định được module chứa CUT | In hai đường dẫn để kiểm tra |
 | `B1_BUILD_TOOL_MISSING` | BLOCKED | Không có wrapper, cũng không có Maven/Gradle trên máy | Cài Maven/Gradle, hoặc chạy `arrow setup` |
 | `B1_JDK_MISSING` | BLOCKED | Không có JDK nào | Cài JDK `<n>`, rồi chạy `arrow setup` |

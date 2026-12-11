@@ -215,3 +215,8 @@ It is the product version of the team's research framework. There is **no resear
   - PR #42: block 1 reuses a baseline from `ARROW_HOME/cache/baseline/<key>.json` (`BaselineCacheKey`, `BaselineCacheStore`, 7 days; `--fresh-baseline`; `verification.baseline_cache`). P01 §6.2 marks it "khác R01".
   - 0.2.0 released from PR `gd8/v0.2.0` with the tag `v0.2.0`.
 - `docs.zip` in the root is a copy Chính made for the team. Keep it out of git.
+- Team test of 55 Java fixtures (11/12/2026, `ARROW-Kiem-Thu-Java/`, untracked, ran build `203fb8e` = `1ae898d` with `--rounds 2 --no-metrics`, Qwen): 39 match, 16 differ. TN1–TN3 and the pilot are finished and also ran `1ae898d`; cite that commit, not "0.2.0". Chính chose 4 changes that leave TN results unchanged (branch `post/diagnostics-and-warnings`):
+  - `B1_CUT_UNPARSABLE` (58 codes) for a CUT whose file does not parse (`ProjectWorkspace.Unparsed`, `ClassLocator.Unparsable`);
+  - `BuildFailureClassifier.IsMissingArtifact` knows Maven 3.9 BOM/parent/annotation-processor failures; `MissingArtifactLine` for the message; the other JDKs are still tried;
+  - `SuiteChecks` + `B3.SuiteWarning` (P04 §7.1): `no_cut_method_called` (java-helper `called_methods`, classes only) and `changed_expectations` (`FinalTestSuite.ChangedExpectations`). Warnings only.
+  - Not done, to decide after TN: a hanging test as a test outcome instead of INFRA (L01–L05), an embedded-DB hint in the prompt (B01–B05).
