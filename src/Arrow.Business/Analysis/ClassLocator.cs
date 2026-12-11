@@ -29,7 +29,7 @@ public abstract record LocateResult
     /// <summary>Several classes match; the CLI lets the user choose (P08 §4.3).</summary>
     public sealed record Ambiguous(IReadOnlyList<ClassCandidate> Candidates) : LocateResult;
 
-    /// <summary>The query cannot be used: <see cref="Code"/> is <c>B1_CUT_MISSING</c> or <c>B1_CUT_NOT_TESTABLE</c>.</summary>
+    /// <summary>The query cannot be used: <see cref="Code"/> is <c>B1_CUT_MISSING</c>, <c>B1_CUT_NOT_TESTABLE</c> or <c>B1_CUT_UNPARSABLE</c>.</summary>
     public sealed record Failed(string Code, string Detail, IReadOnlyList<string> Suggestions) : LocateResult;
 }
 
@@ -100,6 +100,33 @@ public static class ClassLocator
             1 => Check(matches[0]),
             _ => new LocateResult.Ambiguous(matches.OrderBy(c => c.Fqn, StringComparer.Ordinal).ToList()),
         };
+    }
+
+    /// <summary>
+    /// A query that finds no class but names a file java-helper could not parse (P01 §3.3 step 3): a <c>.java</c> path, an FQN whose
+    /// folders and file match, or a simple name equal to the file name (case-insensitive as a last resort). Null when no such file.
+    /// </summary>
+    public static LocateResult.Failed? Unparsable(IReadOnlyList<UnparsedFile> unparsed, string query)
+    {
+        query = query.Trim();
+        static string Name(string path) => System.IO.Path.GetFileNameWithoutExtension(path);
+        UnparsedFile? file;
+        if (query.EndsWith(".java", StringComparison.OrdinalIgnoreCase) || query.Contains('/', StringComparison.Ordinal))
+        {
+            var path = BuildLayout.Normalize(query);
+            file = unparsed.FirstOrDefault(f => string.Equals(f.Path, path, PathComparison) || f.Path.EndsWith("/" + path, PathComparison));
+        }
+        else if (query.Contains('.', StringComparison.Ordinal))
+        {
+            var suffix = "/" + query.Replace('.', '/') + ".java";
+            file = unparsed.FirstOrDefault(f => ("/" + f.Path).EndsWith(suffix, StringComparison.Ordinal));
+        }
+        else
+        {
+            file = unparsed.FirstOrDefault(f => Name(f.Path) == query) ?? unparsed.FirstOrDefault(f => string.Equals(Name(f.Path), query, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return file is null ? null : new LocateResult.Failed(ErrorCodes.B1CutUnparsable, $"{file.Path} có lỗi cú pháp Java: {file.Error}", []);
     }
 
     /// <summary>

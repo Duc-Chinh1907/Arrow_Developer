@@ -495,6 +495,21 @@ arrow gen <class> --c0 <file.java> [--c0-model <nhãn>] [--c0-state <TRẠNG TH�
 - `repair_seconds`: tổng thời gian gọi model và build từ vòng 1 tới khi dừng. Lượt phát lại tính theo thời gian của lần gọi thật (P03 §5).
 - `dropped_methods`: test method có trong c0 mà không còn trong bản cuối, do mức 3.
 
+### 7.1 Cảnh báo trên bộ test VALID
+
+Thêm 11/12/2026 sau đợt kiểm thử 55 project của nhóm. Hai kiểm tra chạy khi bộ test cuối VALID, trước khối 4. Chúng **chỉ cảnh báo**: bộ test vẫn VALID, vẫn được đề nghị ghi, và không trạng thái, số vòng hay số đo nào đổi. Mỗi cảnh báo là sự kiện `B3.SuiteWarning` mức cảnh báo, in ngay (trước câu hỏi ghi file), và thêm một nhãn vào `warnings` của `result.json`.
+
+| Kiểm tra | Khi nào | Nhãn | Ca của đợt kiểm thử |
+|---|---|---|---|
+| Bộ test không gọi method nào của CUT | java-helper `called_methods` (mọi test method) trả danh sách rỗng: bộ test chỉ tạo đối tượng. Chỉ với CUT là `class`: record và enum có method không khai báo (accessor, `values()`) | `no_cut_method_called` | N05: suite VALID nhưng không gọi `open()` |
+| Kỳ vọng bị vòng sửa đổi cho khớp code | Chain kết thúc VALID ở vòng ≥ 1, và c0 hoặc một vòng đã xác minh có trạng thái ASSERTION: các test method fail (mỗi method một lần, lần đầu, có thông điệp) | `changed_expectations: <n>` | K01, K03: c0 kỳ vọng theo Javadoc, vòng sửa đổi theo code |
+
+Thông điệp:
+- `[!] <Class>: bộ test VALID nhưng không gọi method nào của <Class> (chỉ tạo đối tượng), nên không kiểm tra hành vi của class; xem lại trước khi ghi vào project.`
+- `[!] <Class>: <n> test từng fail vì kết quả của code khác kỳ vọng, rồi được vòng sửa đổi kỳ vọng cho khớp code (<method>: <thông điệp, ≤ 120 ký tự>; … tối đa 3; và <k> test khác). Nếu kỳ vọng ban đầu mới đúng ý đồ thì code có thể có bug; xem lại trước khi ghi vào project.`
+
+Kiểm tra thứ hai báo cả những ca c0 tự viết sai kỳ vọng rồi được sửa đúng (thường gặp), nên câu chữ là "có thể". ARROW không biết ý đồ của code: VALID chỉ có nghĩa bộ test đạt trên code hiện tại. Ca model viết theo hành vi sai ngay từ c0 (K02, K04, K05) không phát hiện được. java-helper lỗi thì bỏ qua kiểm tra thứ nhất.
+
 ## 8. Xác minh lại khi đổi tên (cho P06)
 
 P06 có thể phải ghi bản VALID với tên khác, `_Arrow<k>Test`, khi tên gốc đã bị người dùng tạo trong lúc run đang chạy. Khi đó:
@@ -512,6 +527,7 @@ P06 có thể phải ghi bản VALID với tên khác, `_Arrow<k>Test`, khi tên
 | `B3.InfraRetry` | Bước, lần thử i/3, sẽ chờ 30 s |
 | `B3.Round` | Vòng, mức (yêu cầu và thực tế), kết quả so sánh, quyết định ("checkpoint", "rollback", "mã trùng, lên mức 2", "giữ mức") |
 | `B3.Final` | `stop_reason`, `final_state`, số vòng |
+| `B3.SuiteWarning` | Cảnh báo trên bộ test VALID (§7.1); `kind` = `no_cut_method_called` hoặc `changed_expectations` |
 
 ## 10. Mã lỗi
 

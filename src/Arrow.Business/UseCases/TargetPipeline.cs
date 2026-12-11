@@ -13,6 +13,7 @@ using Arrow.Common.Generation;
 using Arrow.Common.Llm;
 using Arrow.Common.Quality;
 using Arrow.Common.Verification;
+using Arrow.DataAccess.JavaHelper;
 using Arrow.DataAccess.Processes;
 using Arrow.DataAccess.Source;
 using Arrow.DataAccess.Storage;
@@ -165,6 +166,29 @@ public static class TargetPipeline
             warnings.Add($"{m.Cut.SimpleName}: test sẵn có fail khi chạy cùng test mới nhưng nghi chập chờn, không tính là regression: {string.Join(", ", final.Verify.ModuleFlaky)}");
         }
 
+        // P04 §7.1: a VALID suite to look at before writing it; live, so that it is printed before the write question.
+        var tags = new List<string>();
+        if (final.Success)
+        {
+            void Warn(string kind, string tag, string text)
+            {
+                tags.Add(tag);
+                run.Progress.Report(new ArrowEvent(DateTimeOffset.UtcNow, ArrowEventTypes.B3SuiteWarning, m.Cut.Fqn, null, null, EventLevel.Warning, text,
+                    new Dictionary<string, object?> { ["kind"] = kind }));
+            }
+
+            if (await CalledMethodsAsync(shared, final.Candidate.Code!, task.CutSource, ct).ConfigureAwait(false) is { } called
+                && SuiteChecks.NoCutMethodCalled(m.Cut.SimpleName, m.Cut.Kind, called) is { } noCall)
+            {
+                Warn(SuiteChecks.NoCutMethodCalledKind, SuiteChecks.NoCutMethodCalledKind, noCall);
+            }
+
+            if (SuiteChecks.ChangedExpectations(m.Cut.SimpleName, final.ChangedExpectations) is { } changed)
+            {
+                Warn(SuiteChecks.ChangedExpectationsKind, $"{SuiteChecks.ChangedExpectationsKind}: {final.ChangedExpectations.Count}", changed);
+            }
+        }
+
         // Block 4: only the final VALID suite, when measuring is on (P05 §2).
         QualityResult? quality = null;
         double? block4 = null;
@@ -188,7 +212,22 @@ public static class TargetPipeline
             }
         }
 
-        return Done(outcome, v0.State, final, final.Error, block2, block3, usage, quality, block4);
+        var done = Done(outcome, v0.State, final, final.Error, block2, block3, usage, quality, block4);
+        return tags.Count == 0 ? done : done with { Result = done.Result with { Warnings = [.. done.Result.Warnings, .. tags] } };
+    }
+
+    /// <summary>The CUT methods the suite calls (java-helper <c>called_methods</c>); null when java-helper fails, which only skips the check.</summary>
+    private static async Task<CalledMethodsResult?> CalledMethodsAsync(PipelineShared shared, string testCode, string cutSource, CancellationToken ct)
+    {
+        try
+        {
+            using var lease = await shared.Host.JavaHelpers.RentAsync(ct).ConfigureAwait(false);
+            return await lease.Helper.CalledMethodsAsync(testCode, [], cutSource, ct).ConfigureAwait(false);
+        }
+        catch (ArrowException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Line coverage below which a VALID suite is called weak.</summary>

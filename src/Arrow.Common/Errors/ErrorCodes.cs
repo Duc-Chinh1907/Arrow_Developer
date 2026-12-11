@@ -18,6 +18,7 @@ public static class ErrorCodes
     public const string B1CutMissing = "B1_CUT_MISSING";
     public const string B1CutAmbiguous = "B1_CUT_AMBIGUOUS";
     public const string B1CutNotTestable = "B1_CUT_NOT_TESTABLE";
+    public const string B1CutUnparsable = "B1_CUT_UNPARSABLE";
     public const string B1ModuleMismatch = "B1_MODULE_MISMATCH";
     public const string B1BuildToolMissing = "B1_BUILD_TOOL_MISSING";
     public const string B1JdkMissing = "B1_JDK_MISSING";

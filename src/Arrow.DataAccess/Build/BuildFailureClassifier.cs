@@ -54,13 +54,49 @@ public static partial class BuildFailureClassifier
 
     /// <summary>
     /// The build failed because an artifact does not exist in the repositories (P01 §4.4 step 5): <c>BLOCKED</c> with
-    /// <c>B1_DEPENDENCY_RESOLUTION</c> rather than a compile failure.
+    /// <c>B1_DEPENDENCY_RESOLUTION</c> rather than a compile failure. Besides a dependency, the artifact can be an imported BOM or a parent
+    /// POM (<c>Non-resolvable import POM</c>, <c>Non-resolvable parent POM</c>) or an annotation processor (<c>Resolution of
+    /// annotationProcessorPath dependencies failed</c>); Maven 3.9 words them all <c>The following artifacts could not be resolved</c>
+    /// (team test D02, D05, 11/12/2026).
     /// </summary>
     public static bool IsMissingArtifact(string output) =>
         output.Contains("Could not find artifact", StringComparison.Ordinal)
         || output.Contains("Could not resolve dependencies", StringComparison.Ordinal)
+        || output.Contains("The following artifacts could not be resolved", StringComparison.Ordinal)
+        || output.Contains("Non-resolvable import POM", StringComparison.Ordinal)
+        || output.Contains("Non-resolvable parent POM", StringComparison.Ordinal)
         || output.Contains("Could not resolve all files for configuration", StringComparison.Ordinal)
+        || output.Contains("Could not resolve all dependencies for configuration", StringComparison.Ordinal)
+        || output.Contains("Could not resolve all artifacts for configuration", StringComparison.Ordinal)
         || output.Contains("Could not find ", StringComparison.Ordinal) && output.Contains("Searched in the following locations", StringComparison.Ordinal);
+
+    private static readonly string[] MissingArtifactLines =
+    [
+        "Non-resolvable import POM", "Non-resolvable parent POM", "Resolution of annotationProcessorPath dependencies failed",
+        "Could not resolve dependencies", "The following artifacts could not be resolved", "Could not find artifact", "Could not resolve all ",
+    ];
+
+    /// <summary>
+    /// The line that names the missing artifact, for the message of <c>B1_DEPENDENCY_RESOLUTION</c>: <see cref="FirstError"/> would give
+    /// <c>Some problems were encountered while processing the POMs:</c> for a missing BOM. Without <c>[ERROR]</c> and the
+    /// <c>-&gt; [Help n]</c> tail; <see cref="FirstError"/> when no line matches.
+    /// </summary>
+    public static string? MissingArtifactLine(string output)
+    {
+        var line = output.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => MissingArtifactLines.Any(m => l.Contains(m, StringComparison.Ordinal)));
+        if (line is null)
+        {
+            return FirstError(output);
+        }
+
+        while (line.StartsWith("[ERROR]", StringComparison.Ordinal))
+        {
+            line = line["[ERROR]".Length..].TrimStart();
+        }
+
+        var help = line.IndexOf(" -> [Help", StringComparison.Ordinal);
+        return help > 0 ? line[..help] : line;
+    }
 
     // from ARROW_Framework/src/Arrow.Service/External/BuildRunner.cs
     [GeneratedRegex(@"(?:error reading|Invalid or corrupt jarfile|error: error reading)\s+(?<jar>\S+?\.jar)\b(?:;|\s|$)", RegexOptions.Multiline)]

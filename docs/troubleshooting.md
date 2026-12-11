@@ -84,6 +84,12 @@ Trước khi gọi model: tải hoặc chép project, tìm class, build và ch�
 
 **Cách sửa:** Chọn một class cài đặt.
 
+### `B1_CUT_UNPARSABLE`
+
+**Nguyên nhân:** File của class `<query>` có lỗi cú pháp Java nên không đọc được class.
+
+**Cách sửa:** Sửa lỗi cú pháp ở vị trí đã báo rồi chạy lại; ARROW chỉ sinh test cho code biên dịch được.
+
 ### `B1_MODULE_MISMATCH`
 
 **Nguyên nhân:** Không xác định được module chứa CUT: module root `<module_root>`, build root `<build_root>`.

@@ -546,9 +546,9 @@ public sealed class ModuleAnalyzer(IBuildExecutor builds, IWorkspaceManager work
                 BlockOutcomeKind.Blocked,
                 missingArtifact ? ErrorCodes.B1DependencyResolution : ErrorCodes.B1BaselineBuildFailed,
                 missingArtifact
-                    ? $"Thiếu artifact khi biên dịch module {module}: {BuildFailureClassifier.FirstError(output)}"
+                    ? $"Thiếu artifact khi biên dịch module {module}: {BuildFailureClassifier.MissingArtifactLine(output)}"
                     : $"Không biên dịch được module {module} với JDK {string.Join(", ", tried)}",
-                firstError: BuildFailureClassifier.FirstError(output),
+                firstError: missingArtifact ? BuildFailureClassifier.MissingArtifactLine(output) : BuildFailureClassifier.FirstError(output),
                 log: failedLog is null ? null : job.LogPath(failedLog)),
             tryNextPlan: true);
     }

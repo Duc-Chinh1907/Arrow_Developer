@@ -74,6 +74,20 @@ public class BuildCommandsTests
         Assert.True(BuildFailureClassifier.IsMissingArtifact("[ERROR] Failed to execute goal on project x: Could not resolve dependencies for project a:b:jar:1: Could not find artifact c:d:jar:9"));
         Assert.False(BuildFailureClassifier.IsMissingArtifact("[ERROR] COMPILATION ERROR"));
 
+        // Team test D02 (missing BOM) and D05 (missing annotation processor), 11/12/2026: Maven 3.9 logs.
+        const string bom = """
+            [ERROR] [ERROR] Some problems were encountered while processing the POMs:
+            [ERROR] Non-resolvable import POM: The following artifacts could not be resolved: v:missing-bom:pom:0.0.0 (absent): v:missing-bom:pom:0.0.0 was not found in https://repo during a previous attempt. @ line 7, column 51
+            [ERROR] The build could not read 1 project -> [Help 1]
+            """;
+        const string processor = "[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project d05: Resolution of annotationProcessorPath dependencies failed: The following artifacts could not be resolved: v:processor:jar:0.0.0 (absent): v:processor:jar:0.0.0 was not found in https://repo -> [Help 1]";
+        Assert.True(BuildFailureClassifier.IsMissingArtifact(bom));
+        Assert.True(BuildFailureClassifier.IsMissingArtifact(processor));
+        Assert.True(BuildFailureClassifier.IsMissingArtifact("> Could not resolve all dependencies for configuration ':compileClasspath'."));
+        Assert.StartsWith("Non-resolvable import POM: The following artifacts could not be resolved: v:missing-bom:pom:0.0.0", BuildFailureClassifier.MissingArtifactLine(bom), StringComparison.Ordinal);
+        Assert.EndsWith("was not found in https://repo", BuildFailureClassifier.MissingArtifactLine(processor), StringComparison.Ordinal);
+        Assert.StartsWith("Failed to execute goal", BuildFailureClassifier.MissingArtifactLine(processor), StringComparison.Ordinal);
+
         const string log = """
             [INFO] Compiling 3 source files
             [ERROR] COMPILATION ERROR :

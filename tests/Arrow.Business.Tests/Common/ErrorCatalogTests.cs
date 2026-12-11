@@ -12,7 +12,7 @@ public class ErrorCatalogTests
     [Fact]
     public void CodesFollowThePrefixesOfP00()
     {
-        Assert.Equal(57, ErrorCodes.All.Count);
+        Assert.Equal(58, ErrorCodes.All.Count);
         Assert.Equal(ErrorCodes.All.Count, ErrorCodes.All.Distinct().Count());
         Assert.All(ErrorCodes.All, code => Assert.Matches(@"^(B1|B2|B3|B4|W|CFG|JH|GEN|CLI)_[A-Z0-9_]+$", code));
     }

@@ -8,11 +8,14 @@
 
 - Chọn quy trình sinh test c0 bằng `arrow config set prompts.strategy <tên>`: `zero_shot_project_aware` (mặc định, có cấu hình project), `zero_shot` hoặc `few_shot` (2 ví dụ cố định). Hai quy trình sau không cho model biết test framework của project nên dễ lỗi biên dịch hơn; ARROW cảnh báo khi dùng chúng. `arrow show` và khung đầu phiên tương tác hiện quy trình đã dùng; chạy tiếp một run giữ quy trình cũ.
 - Bước 5 **xác nhận regression** trước khi ghi: test sẵn có bị fail được chạy riêng 3 lần, không có test mới; fail ít nhất một lần thì nghi chập chờn, không tính (chỉ cảnh báo); đạt cả 3 lần thì chạy lại module cùng test mới, vẫn fail mới là REGRESSION. Bật mặc định; tắt bằng `arrow gen --no-confirm-regression` hoặc `verification.confirm_regression = false`.
+- Hai cảnh báo trên bộ test VALID, in trước câu hỏi ghi file (sau đợt kiểm thử 55 project của nhóm): bộ test **không gọi method nào** của class (chỉ tạo đối tượng), và kỳ vọng **bị vòng sửa đổi** cho khớp code (liệt kê test, kỳ vọng ban đầu và kết quả thực tế: code có thể có bug). Bộ test vẫn VALID và vẫn được đề nghị ghi.
 - **Sửa một bộ test có sẵn:** `arrow gen <class> --c0 <file.java>` dùng bộ test trong file làm c0 thay vì gọi model sinh, rồi xác minh và sửa nó như thường. `--c0-model <nhãn>` ghi model đã viết bộ test đó; kết quả ghi `generation_model`, `repair_model` và `same_model` (sửa chéo khi model sửa khác model viết). `--c0-state` ghi trạng thái trước đây của bộ test. Run giữ bản sao code nên `--resume` không cần file gốc; run có `--c0` không bao giờ được tự đề nghị chạy tiếp.
 - Chọn cơ chế sửa bằng `arrow config set repair.mechanism <tên>` cho thực nghiệm của nhóm: `adaptive` (mặc định), `fixed_plus` (prompt mức 1 mọi vòng, luôn sửa từ bản mới nhất), `fixed_minus` (như `fixed_plus` nhưng prompt không có cấu hình project) hoặc `fixed_l2` (prompt mức 2 mọi vòng). Ba cơ chế fixed không rollback, không dừng sớm và kết thúc bằng bản mới nhất; ARROW cảnh báo khi dùng chúng. `arrow show` và khung đầu phiên tương tác hiện cơ chế; chạy tiếp một run giữ cơ chế cũ.
 
 ### Thay đổi
 
+- Class có lỗi cú pháp Java giờ báo `B1_CUT_UNPARSABLE` kèm vị trí lỗi, thay cho `B1_CUT_MISSING` ("không có class") với gợi ý dùng FQN.
+- Thiếu BOM nhập, POM cha hay annotation processor giờ báo `B1_DEPENDENCY_RESOLUTION` kèm tên artifact, thay cho lỗi build chung `B1_BASELINE_BUILD_FAILED`.
 - Số vòng sửa tối đa tăng từ 10 lên **12** (`--rounds`, `repair.rounds`), để pilot của nhóm đo tới 12 vòng rồi chọn N. Mặc định vẫn 5.
 - Prompt sinh test c0 (cả 3 quy trình) dùng bản `team-v1` nhóm đã chốt, thay bản nháp `v2-draft`: câu ngắn và rõ hơn, thêm quy tắc tránh lỗi biên dịch (chỉ dùng thư viện có trong project, `assertThrows` theo phiên bản JUnit, tính năng theo phiên bản Java) và tránh làm hỏng test khác. Prompt sửa không đổi.
 

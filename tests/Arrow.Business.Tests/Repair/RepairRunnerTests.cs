@@ -336,6 +336,35 @@ public sealed class RepairRunnerTests : IDisposable
         Assert.Equal(RepairMechanisms.FixedLevel2, Read<RepairRequest>("round_1/request.json").Mechanism);
     }
 
+    // P04 §7.1 (team test K01, 11/12/2026): expectations that failed against the code and were changed until VALID are kept for a warning.
+    [Fact]
+    public async Task ExpectationsChangedByTheRepairAreKept()
+    {
+        static VerifyResult Assertion(params (string Method, string Message)[] failures) =>
+            V(VerificationState.Assertion, "ASSERTION | AssertionFailedError | discount", 1, [.. failures.Select(f => f.Method)])
+            with { Failures = [.. failures.Select(f => new FailureInfo(f.Method, "org.opentest4j.AssertionFailedError", f.Message))] };
+
+        var verifier = new FakeVerifier(new Dictionary<string, VerifyResult>
+        {
+            ["r1"] = Assertion(("discountAt150", "expected: <20> but was: <10>"), ("discountAt120", "expected: <20> but was: <10> again")),
+            ["r2"] = V(VerificationState.Valid, passed: 2),
+        });
+        var final = await Runner(new FakeGenerator("r1", "r2"), verifier)
+            .RunChainAsync(C("c0"), Assertion(("discountAt120", "expected: <20> but was: <10>")), Task(), Options(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, final.SuccessRound);
+        Assert.Equal(["discountAt120", "discountAt150"], final.ChangedExpectations.Select(f => f.Method));
+        Assert.Equal("expected: <20> but was: <10>", final.ChangedExpectations[0].Message);
+
+        // Not when the chain ends without VALID, nor when c0 is VALID.
+        var failed = await Runner(new FakeGenerator("r1"), new FakeVerifier(new Dictionary<string, VerifyResult> { ["r1"] = Assertion(("a", "x")) }))
+            .RunChainAsync(C("c0"), Assertion(("a", "x")), Task(), Options(rounds: 1), TestContext.Current.CancellationToken);
+        Assert.Empty(failed.ChangedExpectations);
+        var direct = await Runner(new FakeGenerator(), new FakeVerifier([]))
+            .RunChainAsync(C("c0"), V(VerificationState.Valid, passed: 2), Task(), Options(), TestContext.Current.CancellationToken);
+        Assert.Empty(direct.ChangedExpectations);
+    }
+
     // P04 §6.8 (Chính, 20/11/2026): a c0 the model of the run generated is repaired by the same model.
     [Fact]
     public async Task AGeneratedC0IsRepairedByTheSameModel()
