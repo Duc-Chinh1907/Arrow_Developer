@@ -37,9 +37,10 @@ namespace Arrow.Business.UseCases;
 /// <param name="C0File"><c>--c0</c>: an existing suite used as c0 instead of a generated one (P04 §6.8); only with one class.</param>
 /// <param name="C0Model"><c>--c0-model</c>: who wrote that suite, a free label.</param>
 /// <param name="C0State"><c>--c0-state</c>: its state when it was made, e.g. <c>COMPILE</c>.</param>
+/// <param name="Coverage"><c>--coverage</c> as typed, e.g. <c>branch,mcdc</c> (P02 §3.5); null for none.</param>
 public sealed record GenerateOptions(
     string? Model, int? Rounds, bool NoRepair, bool NoMetrics, bool Yes, bool DryRun, long? MaxTokens, int? Jobs = null, string? ResumeRunId = null, bool NoPit = false,
-    bool FreshBaseline = false, bool NoConfirmRegression = false, string? C0File = null, string? C0Model = null, string? C0State = null);
+    bool FreshBaseline = false, bool NoConfirmRegression = false, string? C0File = null, string? C0Model = null, string? C0State = null, string? Coverage = null);
 
 /// <summary>A request of <c>arrow gen</c> (P07 §1).</summary>
 /// <param name="Kind">Local folder or GitHub repository.</param>
@@ -130,6 +131,15 @@ public sealed class GenerateTestsUseCase(
         var catalog = ErrorCatalog.For(settings.Ui.Language);
         var warnings = new List<string>();
         var (c0, c0Code) = ReadC0(request);
+        IReadOnlyList<string> coverage;
+        try
+        {
+            coverage = CoverageCriteria.Parse(options.Coverage);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ArrowException(ErrorCodes.CliArgs, ex.Message);
+        }
 
         // P07 §5.1: a run to resume, named or found; its settings win over the options (P07 §5.2).
         var resume = await FindResumeAsync(request, confirm, warnings, ct).ConfigureAwait(false);
@@ -145,6 +155,7 @@ public sealed class GenerateTestsUseCase(
             if (settings.Repair.Mechanism != old.Mechanism) { changed.Add($"cơ chế sửa {old.Mechanism}"); }
             if (settings.Verification.ConfirmRegression != old.ConfirmRegression) { changed.Add(old.ConfirmRegression ? "có xác nhận regression" : "không xác nhận regression"); }
             if (c0 is not null && c0.Sha256 != old.C0?.Sha256) { changed.Add(old.C0 is null ? "c0 do model sinh" : $"c0 từ file {Path.GetFileName(old.C0.File)}"); }
+            if (options.Coverage is not null && !coverage.SequenceEqual(old.Coverage ?? [])) { changed.Add(old.Coverage is { Count: > 0 } oc ? $"phủ {string.Join(",", oc)}" : "không yêu cầu phủ"); }
             if (changed.Count > 0)
             {
                 warnings.Add("Dùng cấu hình của run cũ: " + string.Join(", ", changed));
@@ -153,6 +164,7 @@ public sealed class GenerateTestsUseCase(
             options = options with { Model = old.Model, Rounds = old.Rounds, NoRepair = !old.Repair, NoMetrics = !old.Quality, NoPit = old.NoPit };
             settings = settings with { Repair = settings.Repair with { EarlyStopP = old.EarlyStopP, Mechanism = old.Mechanism }, Prompts = settings.Prompts with { Strategy = old.Strategy }, Verification = settings.Verification with { ConfirmRegression = old.ConfirmRegression } };
             c0 = old.C0;
+            coverage = old.Coverage ?? [];
             c0Code = old.C0 is null ? null : runs.ReadText(resume.Value.Handle, C0File.RunCopy)
                 ?? throw new ArrowException(ErrorCodes.GenResumeMismatch, $"Run {resume.Value.Info.RunId} thiếu {C0File.RunCopy}.", new Dictionary<string, string> { ["run_id"] = resume.Value.Info.RunId });
         }
@@ -169,6 +181,11 @@ public sealed class GenerateTestsUseCase(
         if (MechanismWarning(settings.Repair.Mechanism) is { } mechanismWarning)
         {
             warnings.Add(mechanismWarning);
+        }
+
+        if (CoverageWarning(coverage) is { } coverageWarning)
+        {
+            warnings.Add(coverageWarning);
         }
 
         var machine = await tools.FindAsync(settings.Java, ct).ConfigureAwait(false);
@@ -210,7 +227,7 @@ public sealed class GenerateTestsUseCase(
         var info = resume is { } r
             ? r.Info with { Status = RunStatus.Running, FinishedAt = null }
             : new RunInfo(id, arrowVersion, DateTimeOffset.UtcNow, null, RunStatus.Running, command, project,
-                new RunConfig(model.Name, model.BaseUrl.Host, repair.Rounds, repair.EarlyStopP, repair.Enabled, measure is not null, measure is not null && options.NoPit, settings.Prompts.Strategy, settings.Verification.ConfirmRegression, repair.Mechanism, c0),
+                new RunConfig(model.Name, model.BaseUrl.Host, repair.Rounds, repair.EarlyStopP, repair.Enabled, measure is not null, measure is not null && options.NoPit, settings.Prompts.Strategy, settings.Verification.ConfirmRegression, repair.Mechanism, c0, coverage.Count == 0 ? null : coverage),
                 templates.All().ToDictionary(t => t.Path, t => t.Sha256), new Dictionary<string, string>(), [], RunTotals.Zero);
         var handle = resume?.Handle ?? runs.Create(info);
         if (resume is not null)
@@ -296,7 +313,7 @@ public sealed class GenerateTestsUseCase(
             Report(run, ArrowEventTypes.RunTargetsResolved, null, $"{cuts.Count} class: {string.Join(", ", cuts.Select(c => c.SimpleName))}", ("targets", cuts.Select(c => c.Fqn).ToList()));
 
             // P07 §4: the estimate and the question.
-            if (cuts.Count > 0 && !await ConfirmCostAsync(cuts, workspace, model, repair, templates, limits, settings, options, confirm, run, ct).ConfigureAwait(false))
+            if (cuts.Count > 0 && !await ConfirmCostAsync(cuts, workspace, model, repair, templates, limits, settings, options, coverage, confirm, run, ct).ConfigureAwait(false))
             {
                 state.Update(i => i with { Status = RunStatus.Cancelled, FinishedAt = DateTimeOffset.UtcNow });
                 Finish(state, project, order, results);
@@ -304,7 +321,7 @@ public sealed class GenerateTestsUseCase(
             }
 
             // P07 §6–7: the targets, at most `jobs` at a time.
-            var shared = new PipelineShared(host, llms.Create(model, handle, limits, run.Progress), model, templates, catalog.With("run_id", id).With("log_path", handle.Root), settings, repair, measure, workspace, runs, toolStore, processes, c0, c0Code);
+            var shared = new PipelineShared(host, llms.Create(model, handle, limits, run.Progress), model, templates, catalog.With("run_id", id).With("log_path", handle.Root), settings, repair, measure, workspace, runs, toolStore, processes, c0, c0Code, coverage);
             var runs2 = await RunTargetsAsync(cuts, run, shared, jobs, state, results, warnings, ct).ConfigureAwait(false);
 
             // P07 §9: the write step, then the end of the run.
@@ -508,6 +525,15 @@ public sealed class GenerateTestsUseCase(
         _ => null,
     };
 
+    /// <summary>
+    /// The note of <c>--coverage</c> (P02 §3.5): the prompt asks for the criteria, but ARROW measures only statement and branch coverage, so
+    /// the others have to be checked by hand. Null without <c>--coverage</c>.
+    /// </summary>
+    public static string? CoverageWarning(IReadOnlyList<string> coverage) =>
+        coverage.Count == 0
+            ? null
+            : $"Prompt yêu cầu model nhắm phủ: {string.Join(", ", coverage)}. ARROW chỉ đo được phủ câu lệnh và nhánh (JaCoCo); các tiêu chí khác cần tự kiểm trên bộ test.";
+
     /// <summary>The same local folder, or the same repository URL.</summary>
     private static bool SameProject(RunProject project, GenerateRequest request) =>
         request.Kind == ProjectSourceKind.GitRepository
@@ -628,10 +654,11 @@ public sealed class GenerateTestsUseCase(
     /// </summary>
     private async Task<bool> ConfirmCostAsync(
         IReadOnlyList<ClassCandidate> cuts, ProjectWorkspace workspace, ResolvedModel model, Common.Config.RepairSettings repair, IPromptTemplateStore templates,
-        LlmLimits limits, Common.Config.ArrowConfig settings, GenerateOptions options, IConfirmation confirm, RunContext run, CancellationToken ct)
+        LlmLimits limits, Common.Config.ArrowConfig settings, GenerateOptions options, IReadOnlyList<string> coverage, IConfirmation confirm, RunContext run, CancellationToken ct)
     {
         var strategy = settings.Prompts.Strategy;
-        var templateChars = templates.Get(GenerationStrategies.SystemPath(strategy)).Body.Length + templates.Get(GenerationStrategies.UserPath(strategy)).Body.Length;
+        var templateChars = templates.Get(GenerationStrategies.SystemPath(strategy)).Body.Length + templates.Get(GenerationStrategies.UserPath(strategy)).Body.Length
+                            + (coverage.Count == 0 ? 0 : templates.Get(CoverageCriteria.CommonPath).Body.Length + coverage.Sum(c => templates.Get(CoverageCriteria.TemplatePath(c)).Body.Length));
         var sizes = cuts.Select(c =>
         {
             var file = Path.Combine(workspace.Checkout.Root, c.Path.Replace('/', Path.DirectorySeparatorChar));

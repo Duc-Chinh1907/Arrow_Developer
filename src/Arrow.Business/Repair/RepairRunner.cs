@@ -25,6 +25,7 @@ namespace Arrow.Business.Repair;
 /// <param name="ConfirmRegression"><c>verification.confirm_regression</c>; false with <c>--no-confirm-regression</c> (P04 §3.5).</param>
 /// <param name="Mechanism"><c>repair.mechanism</c> (P04 §6.7).</param>
 /// <param name="C0">The c0 of <c>--c0</c> (P04 §6.8); null when <paramref name="Model"/> generated c0.</param>
+/// <param name="Coverage">Criteria of <c>--coverage</c>: the repair prompts ask to keep their tests (P02 §3.5); null for none.</param>
 public sealed record RepairOptions(
     bool Enabled,
     int Rounds,
@@ -37,7 +38,8 @@ public sealed record RepairOptions(
     bool KeepWorkspaces,
     bool ConfirmRegression = true,
     string Mechanism = RepairMechanisms.Default,
-    C0File? C0 = null)
+    C0File? C0 = null,
+    IReadOnlyList<string>? Coverage = null)
 {
     /// <summary>Who wrote c0: the model of the run, or <c>--c0-model</c>; null when a c0 file has no model.</summary>
     public string? GenerationModel => C0 is null ? Model.Name : C0.GenerationModel;
@@ -337,7 +339,7 @@ public sealed class RepairRunner(
         }
 
         runs.WriteJson(task.Run.Run, dir + "/request.json", request);
-        var context = new GenerationContext(task.Run.Run, task.CutFqn, task.Metadata, options.MetadataPrompt, task.CutSource, options.Model, dir, task.Run.Progress);
+        var context = new GenerationContext(task.Run.Run, task.CutFqn, task.Metadata, options.MetadataPrompt, task.CutSource, options.Model, dir, task.Run.Progress, Coverage: options.Coverage);
         var generated = await generator.RepairAsync(context, request, ct).ConfigureAwait(false);
         var response = generated.Response;
         totals.Calls += response.Attempts;

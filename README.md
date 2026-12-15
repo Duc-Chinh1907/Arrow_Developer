@@ -67,6 +67,7 @@ arrow gen OrderService --no-metrics --rounds 3         # bỏ đo chất lượn
 arrow gen OrderService --no-pit                        # không đo mutation (PIT, bước đo lâu nhất)
 arrow gen OrderService --max-tokens 50000              # ngân sách token của cả run
 arrow gen OrderService --c0 OrderServiceTest.java      # sửa một bộ test có sẵn thay vì sinh mới
+arrow gen OrderService --coverage branch,mcdc,bva      # yêu cầu model nhắm phủ nhánh, MC/DC, giá trị biên
 arrow inspect OrderService                             # chỉ phân tích project, không gọi model
 arrow history                                          # các run đã chạy
 arrow show <run> OrderService                          # chi tiết từng vòng sửa

@@ -96,6 +96,8 @@ Mỗi lượt gọi có **2 message**:
 | `repair/user/level2.md` | user | REPAIR mức 2 (và khi mức 3 không áp dụng được) |
 | `repair/user/level3.md` | user | REPAIR mức 3 |
 | `repair/failure_summaries.md` | dữ liệu | Câu mô tả lỗi theo trạng thái, điền vào `{{failure_summary}}` |
+| `coverage/_common.md`, `coverage/<tiêu chí>.md` | system, nối sau | GENERATE với `--coverage` (§3.5) |
+| `coverage/_repair.md` | system, nối sau | REPAIR của run có `--coverage` (§3.5) |
 
 **Định dạng file template:**
 - Phần đầu nằm giữa hai dòng `---` gồm `id`, `version`, `role`, `used_by`, `placeholders`. Phần này **không** gửi cho model.
@@ -178,6 +180,35 @@ Dòng tiêu đề "Approaches that already failed" đã có trong template; giá
 - Thứ tự theo `round` tăng dần.
 - `first_error` hoặc `change` rỗng thì bỏ dòng tương ứng.
 - Mỗi dòng của `change` thụt 4 dấu cách.
+
+### 3.5 Tiêu chí phủ (`--coverage`)
+
+Thêm 15/12/2026 (Chính), sau góp ý của Hội đồng 1.1 về tiêu chí phủ và để so với đáp án câu 2 đề SWT. `arrow gen --coverage <danh sách>` yêu cầu model nhắm tới các tiêu chí phủ đã chọn. **Mặc định không có**: không có `--coverage` thì prompt giống hệt `team-v1`, từng byte.
+
+| Giá trị | Tiêu chí | File |
+|---|---|---|
+| `statement` | Phủ câu lệnh, **luôn được thêm** khi có `--coverage` | `coverage/statement.md` |
+| `branch` | Phủ nhánh (quyết định), gồm mọi `case` và `default` của switch, fall-through, nhánh `catch` | `coverage/branch.md` |
+| `condition` | Phủ điều kiện, tính cả việc `&&`/`\|\|` dừng sớm | `coverage/condition.md` |
+| `multiple` | Đa điều kiện: mọi tổ hợp Java thực sự tính; quá 4 điều kiện thì dùng các cặp MC/DC | `coverage/multiple.md` |
+| `mcdc` | MC/DC: mỗi điều kiện có một cặp test chỉ khác điều kiện đó mà đổi kết quả; mọi số điều kiện từ 2 | `coverage/mcdc.md` |
+| `path` | Đường cơ sở: số đường độc lập = số quyết định + 1 | `coverage/path.md` |
+| `loop` | Vòng lặp: 0, 1, 2, số lần thường gặp, max − 1, max; thoát sớm; đệ quy (cơ sở, một bước, sâu hơn) | `coverage/loop.md` |
+| `ep` | Phân vùng tương đương, gồm cả **biến cục bộ** tính từ đầu vào | `coverage/ep.md` |
+| `bva` | Giá trị biên n − 1, n, n + 1, gồm cả biến cục bộ | `coverage/bva.md` |
+| `all` | Cả 9 tiêu chí; không dùng chung với giá trị khác | |
+
+**Cách gắn vào prompt:**
+- Danh sách cách nhau bằng dấu phẩy, không phân biệt hoa thường, bỏ khoảng trắng và giá trị lặp. Giá trị lạ, hay `all` đi cùng giá trị khác: `CLI_ARGS`, kèm danh sách hợp lệ.
+- Prompt system của c0 (cả 3 quy trình của `prompts.strategy`) là template của quy trình, rồi `coverage/_common.md`, rồi khối của từng tiêu chí **theo thứ tự trong bảng**, không theo thứ tự gõ. Các phần cách nhau một dòng trống. Prompt user không đổi.
+- `_common.md` nêu phần chung: tìm quyết định, điều kiện, vòng lặp và vùng giá trị trước khi viết; **bộ test nhỏ nhất** đủ phủ (một test có thể phủ nhiều mục, không thêm test không phủ gì mới); mỗi test có một dòng chú thích nói nó phủ gì; mục không thể chạy tới thì không viết test mà ghi chú lý do; kỳ vọng vẫn là giá trị code trả về.
+- Mỗi vòng sửa: prompt system của vòng sửa nối thêm `coverage/_repair.md`, với `{{coverage_criteria}}` là tên các tiêu chí đã chọn. Khối này yêu cầu giữ các test phục vụ tiêu chí: sửa test lỗi thay vì xoá, không bỏ test đã đạt, giữ các dòng chú thích phủ.
+- `prompt.json` liệt kê mọi template đã dùng theo đúng thứ tự (template system, các khối coverage, template user), mỗi cái có id, phiên bản (`coverage-v1`) và sha256. Các khối ghi đè được qua `prompts.override_dir` như mọi template.
+- Ước tính chi phí (P07 §4) cộng thêm độ dài các khối đã chọn.
+
+**Lưu và hiển thị:** `run.json` `config.coverage` (danh sách theo thứ tự trên, `null` khi không có), giữ khi `--resume`. `gen` in cảnh báo `[!] Prompt yêu cầu model nhắm phủ: statement, branch, mcdc. ARROW chỉ đo được phủ câu lệnh và nhánh (JaCoCo); các tiêu chí khác cần tự kiểm trên bộ test.` `arrow show` in `phủ statement,branch,mcdc`.
+
+**Giới hạn:** khối 4 chỉ đo phủ dòng, nhánh (JaCoCo) và mutation (PIT). Điều kiện, đa điều kiện, MC/DC, đường, vòng lặp, phân vùng và biên chỉ là **yêu cầu trong prompt**, ARROW không kiểm model có làm đúng hay không.
 
 ## 4. Gọi model
 

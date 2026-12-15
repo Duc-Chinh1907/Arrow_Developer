@@ -19,6 +19,7 @@ namespace Arrow.Business.Generation;
 /// <param name="ResultDir">Folder of this call below the run: <c>targets/&lt;cut&gt;/block2</c>, or <c>targets/&lt;cut&gt;/block3/round_&lt;k&gt;</c>.</param>
 /// <param name="Progress">Progress events (P02 §8); must not block.</param>
 /// <param name="Strategy">Prompting strategy of c0 (<c>prompts.strategy</c>); repair prompts do not depend on it.</param>
+/// <param name="Coverage">Criteria of <c>--coverage</c> (P02 §3.5), in prompt order; null or empty for none.</param>
 public sealed record GenerationContext(
     RunHandle Run,
     string CutFqn,
@@ -28,7 +29,8 @@ public sealed record GenerationContext(
     ResolvedModel Model,
     string ResultDir,
     IProgress<ArrowEvent>? Progress = null,
-    string Strategy = GenerationStrategies.Default);
+    string Strategy = GenerationStrategies.Default,
+    IReadOnlyList<string>? Coverage = null);
 
 /// <summary>What block 2 made from one call (P02 §6).</summary>
 /// <param name="Candidate">The candidate test; <see cref="CandidateTest.ValidOutput"/> is false for <c>INVALID_OUTPUT</c>.</param>
@@ -88,14 +90,14 @@ public sealed class TestGenerator(ILlmClient llm, IJavaHelperProvider javaHelper
     public async Task<GenerationResult> GenerateAsync(GenerationContext context, CancellationToken ct)
     {
         var (cut, truncation) = await PrepareCutAsync(context, ct).ConfigureAwait(false);
-        var built = PromptBuilder.Generation(templates, Input(context, cut), context.Strategy);
+        var built = PromptBuilder.Generation(templates, Input(context, cut), context.Strategy, context.Coverage);
         return await CallAsync(context, GenerateCallId(context.CutFqn), "GENERATE", 0, null, built, truncation, null, ct).ConfigureAwait(false);
     }
 
     public async Task<GenerationResult> RepairAsync(GenerationContext context, RepairRequest request, CancellationToken ct)
     {
         var (cut, truncation) = await PrepareCutAsync(context, ct).ConfigureAwait(false);
-        var built = PromptBuilder.Repair(templates, Input(context, cut), request);
+        var built = PromptBuilder.Repair(templates, Input(context, cut), request, context.Coverage);
         return await CallAsync(context, RepairCallId(context.CutFqn, request.Round), "REPAIR", request.Round, request.Level, built, truncation, request, ct).ConfigureAwait(false);
     }
 

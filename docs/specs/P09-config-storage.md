@@ -242,7 +242,7 @@ runs/<run_id>/
                "git_commit": "ab12…", "dirty": true, "source_tree_hash": "…" },
   "config": { "model": "gpt-x", "provider_host": "api.teamorouter.com", "rounds": 5, "early_stop_p": 3, "repair": true, "quality": true,
               "no_pit": false, "strategy": "zero_shot_project_aware", "confirm_regression": true, "mechanism": "adaptive",
-              "c0": null },
+              "c0": null, "coverage": null },
   "prompts_sha256": { "repair/user/level1.md": "…", "…": "…" },
   "tools": { "java_helper": "sha256:…", "jacoco": "0.8.12", "pit": "1.17.4", "tsdetect": "2.2" },
   "targets": [ { "cut_fqn": "com.myshop.OrderService", "state": "DONE" } ],
@@ -254,6 +254,7 @@ runs/<run_id>/
 - `source_tree_hash` và `config.repair` dùng để kiểm tra khi chạy tiếp (P07 §5.2).
 - `status` là `RUNNING`, `COMPLETED`, `CANCELLED` hoặc `FAILED`.
 - `targets[].state` là `PENDING`, `RUNNING` hoặc `DONE`. Kết quả của target (`VALID`, `BLOCKED`…) nằm trong `result.json` (P07 §5.3, §6).
+- `config.coverage` là `null`, hoặc với `--coverage` là danh sách tiêu chí theo thứ tự prompt, ví dụ `["statement", "branch", "mcdc"]` (P02 §3.5).
 - `config.c0` là `null`, hoặc với `--c0` là `{ "file": "D:/tn2/c0/A.java", "sha256": "…", "generation_model": "gpt6luna", "previous_state": "COMPILE" }` (P04 §6.8).
 - `run.json` được ghi lại (nguyên tử) mỗi khi một target đổi trạng thái.
 - **Không bao giờ** chứa khoá API hay `base_url` đầy đủ, chỉ có tên máy chủ.

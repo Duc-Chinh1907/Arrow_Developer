@@ -44,6 +44,7 @@ public sealed record TargetRun(TargetResult Result, FinalTestSuite? Final, Repos
 /// <param name="Processes">Starts <c>java</c> for block 4.</param>
 /// <param name="C0">The c0 of <c>--c0</c> (P04 §6.8); null when the model generates c0.</param>
 /// <param name="C0Code">The code of <paramref name="C0"/>.</param>
+/// <param name="Coverage">Criteria of <c>--coverage</c> (P02 §3.5); null or empty for none.</param>
 public sealed record PipelineShared(
     IAnalyzerHost Host,
     ILlmClient Llm,
@@ -58,7 +59,8 @@ public sealed record PipelineShared(
     IToolStore Tools,
     IProcessRunner Processes,
     C0File? C0 = null,
-    string? C0Code = null);
+    string? C0Code = null,
+    IReadOnlyList<string>? Coverage = null);
 
 /// <summary>The pipeline of one CUT (P07 §6): block 1, c0, its verification, the repair chain and block 4. Writing comes later.</summary>
 public static class TargetPipeline
@@ -92,7 +94,7 @@ public static class TargetPipeline
             repair.Enabled, repair.Rounds, repair.EarlyStopP, shared.Model,
             (runs.ReadText(run.Run, $"{dir}/block1/metadata_prompt.txt") ?? "").TrimEnd('\n'),
             TimeSpan.FromSeconds(settings.Verification.StepTimeoutSeconds), settings.Verification.InfraAttempts,
-            TimeSpan.FromSeconds(settings.Verification.InfraWaitSeconds), settings.Run.KeepWorkspaces, settings.Verification.ConfirmRegression, repair.Mechanism, shared.C0);
+            TimeSpan.FromSeconds(settings.Verification.InfraWaitSeconds), settings.Run.KeepWorkspaces, settings.Verification.ConfirmRegression, repair.Mechanism, shared.C0, shared.Coverage);
         var generator = new TestGenerator(shared.Llm, shared.Host.JavaHelpers, shared.Templates, runs);
 
         TargetRun Done(TargetOutcome outcome, VerificationState? c0State, FinalTestSuite? final, ErrorInfo? error, double? block2, double? block3, Usage? usage = null, QualityResult? quality = null, double? block4 = null) =>
@@ -100,7 +102,7 @@ public static class TargetPipeline
 
         // Block 2: c0, from the model or from the file of --c0 (P04 §6.8).
         var watch = Stopwatch.StartNew();
-        var context = new GenerationContext(run.Run, m.Cut.Fqn, m, repairOptions.MetadataPrompt, task.CutSource, shared.Model, $"{dir}/block2", run.Progress, shared.Settings.Prompts.Strategy);
+        var context = new GenerationContext(run.Run, m.Cut.Fqn, m, repairOptions.MetadataPrompt, task.CutSource, shared.Model, $"{dir}/block2", run.Progress, shared.Settings.Prompts.Strategy, shared.Coverage);
         CandidateTest c0;
         Usage usage;
         if (shared.C0 is { } given)

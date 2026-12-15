@@ -51,6 +51,17 @@ public sealed partial class PromptTemplateStore : IPromptTemplateStore
         ["repair/user/level2.md"] = "repair.user.level2",
         ["repair/user/level3.md"] = "repair.user.level3",
         ["repair/failure_summaries.md"] = "repair.failure_summaries",
+        ["coverage/_common.md"] = "coverage.common",
+        ["coverage/_repair.md"] = "coverage.repair",
+        ["coverage/statement.md"] = "coverage.statement",
+        ["coverage/branch.md"] = "coverage.branch",
+        ["coverage/condition.md"] = "coverage.condition",
+        ["coverage/multiple.md"] = "coverage.multiple",
+        ["coverage/mcdc.md"] = "coverage.mcdc",
+        ["coverage/path.md"] = "coverage.path",
+        ["coverage/loop.md"] = "coverage.loop",
+        ["coverage/ep.md"] = "coverage.ep",
+        ["coverage/bva.md"] = "coverage.bva",
     };
 
     private const string ResourcePrefix = "Arrow.Business.Prompts.";

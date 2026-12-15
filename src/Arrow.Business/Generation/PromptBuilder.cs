@@ -42,19 +42,24 @@ public static class PromptBuilder
     /// <summary>
     /// The prompt of the first generation (c0) with the templates of <paramref name="strategy"/> (R02 §3). Only
     /// <c>zero_shot_project_aware</c> gets the repository configuration; the other two templates have no placeholder for it.
+    /// With <paramref name="coverage"/> (P02 §3.5) the system prompt ends with <c>coverage/_common.md</c> and the block of each criterion.
     /// </summary>
-    public static BuiltPrompt Generation(IPromptTemplateStore templates, PromptInput input, string strategy = GenerationStrategies.Default)
+    public static BuiltPrompt Generation(IPromptTemplateStore templates, PromptInput input, string strategy = GenerationStrategies.Default, IReadOnlyList<string>? coverage = null)
     {
         var values = Shared(input);
-        return Build(templates.Get(GenerationStrategies.SystemPath(strategy)), templates.Get(GenerationStrategies.UserPath(strategy)), values);
+        IReadOnlyList<PromptTemplate> blocks = coverage is { Count: > 0 }
+            ? [templates.Get(CoverageCriteria.CommonPath), .. coverage.Select(c => templates.Get(CoverageCriteria.TemplatePath(c)))]
+            : [];
+        return Build(templates.Get(GenerationStrategies.SystemPath(strategy)), templates.Get(GenerationStrategies.UserPath(strategy)), values, blocks);
     }
 
     /// <summary>
     /// The prompt of a repair round: the failing code is <see cref="RepairRequest.BaseCode"/>; levels 2 and 3 add the extra context and the
     /// failed attempts, level 3 the methods to rewrite. With <c>fixed_minus</c> the user template loses its repository configuration
-    /// block (<see cref="WithoutConfiguration"/>).
+    /// block (<see cref="WithoutConfiguration"/>). With <paramref name="coverage"/> the system prompt ends with <c>coverage/_repair.md</c>,
+    /// which asks to keep the tests of those criteria (P02 §3.5).
     /// </summary>
-    public static BuiltPrompt Repair(IPromptTemplateStore templates, PromptInput input, RepairRequest request)
+    public static BuiltPrompt Repair(IPromptTemplateStore templates, PromptInput input, RepairRequest request, IReadOnlyList<string>? coverage = null)
     {
         var values = Shared(input);
         values["failure_summary"] = FailureSummary(templates.Get("repair/failure_summaries.md"), request.State);
@@ -79,7 +84,14 @@ public static class PromptBuilder
             values.Remove("repository_configuration");
         }
 
-        return Build(templates.Get("repair/system.md"), user, values);
+        IReadOnlyList<PromptTemplate> blocks = [];
+        if (coverage is { Count: > 0 })
+        {
+            values["coverage_criteria"] = string.Join(", ", coverage.Select(CoverageCriteria.DisplayName));
+            blocks = [templates.Get(CoverageCriteria.RepairPath)];
+        }
+
+        return Build(templates.Get("repair/system.md"), user, values, blocks);
     }
 
     /// <summary>Version suffix of a template without its repository configuration block, in <c>prompt.json</c>.</summary>
@@ -170,13 +182,20 @@ public static class PromptBuilder
         ["repository_configuration"] = Lf(input.MetadataPrompt).TrimEnd('\n'),
     };
 
-    /// <summary>Each template gets the values it has a placeholder for; values are put in as they are (P02 §3.2).</summary>
-    private static BuiltPrompt Build(PromptTemplate system, PromptTemplate user, Dictionary<string, string> values)
+    /// <summary>
+    /// Each template gets the values it has a placeholder for; values are put in as they are (P02 §3.2). <paramref name="blocks"/> follow
+    /// the system template, each after a blank line; without blocks the system message is the template alone, byte for byte.
+    /// </summary>
+    private static BuiltPrompt Build(PromptTemplate system, PromptTemplate user, Dictionary<string, string> values, IReadOnlyList<PromptTemplate>? blocks = null)
     {
         string Fill(PromptTemplate template) => PromptTemplateStore.Render(template, values.Where(v => template.Placeholders.Contains(v.Key)).ToDictionary(v => v.Key, v => v.Value, StringComparer.Ordinal));
+        blocks ??= [];
+        var systemText = blocks.Count == 0
+            ? Fill(system)
+            : string.Join("\n\n", [Fill(system).TrimEnd('\n'), .. blocks.Select(b => Fill(b).Trim('\n'))]) + "\n";
         return new BuiltPrompt(
-            [new LlmMessage("system", Fill(system)), new LlmMessage("user", Fill(user))],
-            [new TemplateRef(system.Id, system.Version, system.Sha256), new TemplateRef(user.Id, user.Version, user.Sha256)]);
+            [new LlmMessage("system", systemText), new LlmMessage("user", Fill(user))],
+            [new TemplateRef(system.Id, system.Version, system.Sha256), .. blocks.Select(b => new TemplateRef(b.Id, b.Version, b.Sha256)), new TemplateRef(user.Id, user.Version, user.Sha256)]);
     }
 
     private static string OrNone(string? value) => string.IsNullOrWhiteSpace(value) ? None : Lf(value).TrimEnd('\n');

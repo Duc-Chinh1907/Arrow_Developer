@@ -28,6 +28,14 @@ public class ResultParserTests
         Assert.Null(JacocoCsvParser.Parse(JacocoCsv.Replace("4,6,5,20", "0,0,5,20", StringComparison.Ordinal), "com.acme.shop.Order")!.Branch);
         Assert.Null(JacocoCsvParser.Parse(JacocoCsv, "com.acme.shop.Missing"));
         Assert.Null(JacocoCsvParser.Parse("", "com.acme.shop.Order"));
+
+        // A CUT in the default package: JaCoCo writes the package as "default" (SWT03 trial, 15/12/2026).
+        const string defaultPackage = """
+            GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+            JaCoCo Coverage Report,default,ShippingCalculator,0,45,0,10,0,11,0,7,0,2
+            """;
+        var shipping = JacocoCsvParser.Parse(defaultPackage, "ShippingCalculator")!;
+        Assert.Equal((1.0, 1.0), (shipping.Line!.Value, shipping.Branch!.Value));
         Assert.Null(JacocoCsvParser.Parse("A,B\n1,2", "com.acme.shop.Order"));
     }
 
