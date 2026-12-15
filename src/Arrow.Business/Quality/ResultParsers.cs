@@ -91,7 +91,9 @@ public static class JacocoCsvParser
         foreach (var row in lines.Skip(1).Select(Csv.Split).Where(r => r.Count > Math.Max(packageColumn, classColumn)))
         {
             var rowClass = row[classColumn].Trim();
-            if (row[packageColumn].Trim() != package || !(rowClass == simple || rowClass.StartsWith(simple + ".", StringComparison.Ordinal)))
+            // JaCoCo names the default package "default" (a keyword, so no real package has that name).
+            var rowPackage = row[packageColumn].Trim() is "default" ? "" : row[packageColumn].Trim();
+            if (rowPackage != package || !(rowClass == simple || rowClass.StartsWith(simple + ".", StringComparison.Ordinal)))
             {
                 continue;
             }
