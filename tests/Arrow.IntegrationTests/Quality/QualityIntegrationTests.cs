@@ -56,7 +56,8 @@ public class QualityIntegrationTests
         var options = new QualityOptions(QualityService.Order, harness.Jdks, helper.JavaExecutable,
             TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(5), 2, TimeSpan.Zero, false);
         var result = await service.MeasureAsync(new SuiteToMeasure(m.Paths.GeneratedTestFqn, m.Paths.GeneratedTestPath, code), task, options, TestContext.Current.CancellationToken);
-        Assert.SkipWhen(result.Tools.Values.Any(t => t.Code == ErrorCodes.CfgToolMissing), "the tools of block 4 cannot be downloaded here (no network)");
+        var missing = result.Tools.Values.Where(t => t.Code == ErrorCodes.CfgToolMissing).Select(t => t.Message).ToList();
+        Assert.SkipWhen(missing.Count > 0, "the tools of block 4 cannot be downloaded here: " + string.Join("; ", missing));
         return (result, harness, project, task);
     }
 

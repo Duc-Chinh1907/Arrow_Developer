@@ -125,6 +125,8 @@ jobs:
     4. cài Maven 3.9.x và Gradle 8.x; cache ~/.m2, ~/.gradle, ~/.nuget/packages
     5. mvn -q -f tools/java-helper/pom.xml verify          (java-helper + test)
     6. dotnet build -c Release -warnaserror
+       arrow tools install vào thư mục arrow-quality-tools của máy CI (cache theo tools.lock.json, thử 5 lần);
+       không tải được thì job dừng và in công cụ nào, server trả gì
     7. dotnet test --filter Category!=Integration&Category!=E2E
     8. dotnet test --filter Category=Integration
     9. (ubuntu) dotnet test --filter Category=E2E
