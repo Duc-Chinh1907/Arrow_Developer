@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## [Chưa phát hành]
+
+### Thêm
+
+- `arrow gen --coverage <tiêu chí,…>` yêu cầu model nhắm tới các tiêu chí phủ đã chọn: `statement`, `branch`, `condition`, `multiple` (đa điều kiện), `mcdc`, `path`, `loop`, `ep` (phân vùng tương đương), `bva` (giá trị biên), hoặc `all`. Mỗi tiêu chí là một khối trong `Prompts/coverage/`, nối sau prompt sinh; vòng sửa được dặn giữ các test phục vụ tiêu chí. Mặc định không yêu cầu, prompt giữ nguyên. ARROW chỉ đo được phủ câu lệnh và nhánh; các tiêu chí khác cần tự kiểm.
+
 ## [0.3.0] - 2026-12-11
 
 ### Thêm

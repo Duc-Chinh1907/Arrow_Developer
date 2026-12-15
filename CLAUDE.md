@@ -70,6 +70,9 @@ It is the product version of the team's research framework. There is **no resear
   - c0 is verified again and the chain starts from the new state; a c0 now VALID is not repaired. `final.json` has `c0_source`, `c0_previous_state`.
   - The tool records `generation_model`, `repair_model`, `same_model` in `final.json` and `decision.json` (`same_model` null when `--c0-model` is missing).
   - `run.json` `config.c0` (`C0File`: file, sha256, generation_model, previous_state) and `runs/<run>/c0_input.java` for `--resume`. A `--c0` run never takes a found run, and a run with `config.c0` is never offered to another `gen`.
+- Decided 15/12/2026 (Chính), after the committee review 1.1 (coverage criteria, SWT answers): `arrow gen --coverage <list>` (CLI only) = `statement` (always added), `branch`, `condition`, `multiple`, `mcdc`, `path`, `loop`, `ep`, `bva`, or `all` (P02 §3.5).
+  - Blocks in `src/Arrow.Business/Prompts/coverage/` (written by Claude, version `coverage-v1`): `_common.md` then each criterion, appended to the c0 system prompt in `CoverageCriteria.Ordered` order; repair rounds get `_repair.md` (`{{coverage_criteria}}`): keep the tests of those criteria.
+  - Default none: without the option the prompts are byte for byte `team-v1`. `run.json` `config.coverage`, kept by `--resume`; a warning says only statement and branch are measured.
 - Nothing is open for the team review any more.
 
 ## Secrets

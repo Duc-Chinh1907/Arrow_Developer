@@ -57,6 +57,7 @@ public sealed record GenerateOptions(
 ```
 
 Thêm 20/11/2026: `C0File`, `C0Model`, `C0State` của `--c0`, `--c0-model`, `--c0-state` (c0 từ file thay cho lượt sinh, chỉ với một class; P04 §6.8).
+Thêm 15/12/2026: `Coverage` của `--coverage` (tiêu chí phủ mà prompt yêu cầu; P02 §3.5). `--resume` giữ tiêu chí của run cũ.
 
 Use case nhận thêm:
 - `IProgress<ArrowEvent>`: CLI hiển thị sự kiện;

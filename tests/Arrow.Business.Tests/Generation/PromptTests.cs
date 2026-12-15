@@ -48,12 +48,12 @@ public sealed class PromptTests : IDisposable
 
     // ── Templates ────────────────────────────────────────────────────────────────
 
-    // Parity: LoadsAllRealPromptTemplates, RealPromptSetIsConsistent (the 3 generation strategies since 18/11/2026)
+    // Parity: LoadsAllRealPromptTemplates, RealPromptSetIsConsistent (the 3 generation strategies since 18/11/2026, the 11 coverage blocks since 15/12/2026)
     [Fact]
-    public void LoadsTheTenEmbeddedTemplates()
+    public void LoadsTheEmbeddedTemplates()
     {
         var all = Store.All();
-        Assert.Equal(10, all.Count);
+        Assert.Equal(21, all.Count);
         Assert.Equal(PromptTemplateStore.Required.Values.Order(), all.Select(t => t.Id).Order());
         Assert.All(all, t =>
         {
@@ -254,6 +254,63 @@ public sealed class PromptTests : IDisposable
         Assert.Equal(plus.Messages[0].Content, minus.Messages[0].Content);
         Assert.Equal(plus.Templates[1].Version + PromptBuilder.WithoutConfigurationSuffix, minus.Templates[1].Version);
         Assert.Equal(plus.Templates[1].Sha256, minus.Templates[1].Sha256);
+    }
+
+    // --coverage (P02 §3.5, Chính 15/12/2026): the blocks follow the system template in a fixed order; without it nothing changes.
+    [Fact]
+    public void CoverageBlocksFollowTheSystemPrompt()
+    {
+        var plain = PromptBuilder.Generation(Store, Input());
+        Assert.Equal(plain.Messages, PromptBuilder.Generation(Store, Input(), coverage: []).Messages);
+        Assert.Equal(["generation.system.zero_shot_project_aware", "generation.user.project_aware"], plain.Templates.Select(t => t.Id));
+
+        var built = PromptBuilder.Generation(Store, Input(), coverage: CoverageCriteria.Parse("mcdc, Branch"));
+        Assert.Equal(
+            ["generation.system.zero_shot_project_aware", "coverage.common", "coverage.statement", "coverage.branch", "coverage.mcdc", "generation.user.project_aware"],
+            built.Templates.Select(t => t.Id));
+        Assert.All(built.Templates.Skip(1).Take(4), t => Assert.Equal("coverage-v1", t.Version));
+        Assert.Equal(plain.Messages[1], built.Messages[1]);
+
+        var system = built.Messages[0].Content;
+        Assert.StartsWith(plain.Messages[0].Content.TrimEnd('\n') + "\n\nCoverage goal\n", system, StringComparison.Ordinal);
+        Assert.True(system.IndexOf("Statement coverage", StringComparison.Ordinal) < system.IndexOf("Branch (decision) coverage", StringComparison.Ordinal));
+        Assert.True(system.IndexOf("Branch (decision) coverage", StringComparison.Ordinal) < system.IndexOf("Modified condition/decision coverage (MC/DC)", StringComparison.Ordinal));
+        Assert.DoesNotContain("Loop coverage", system, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n\n\n", system, StringComparison.Ordinal);
+        Assert.EndsWith(".\n", system, StringComparison.Ordinal);
+
+        // Every strategy gets the blocks.
+        Assert.Contains("Boundary value analysis", PromptBuilder.Generation(Store, Input(), GenerationStrategies.FewShot, ["statement", "bva"]).Messages[0].Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RepairKeepsTheCoverageTests()
+    {
+        var plain = PromptBuilder.Repair(Store, Input(), Request(1));
+        var built = PromptBuilder.Repair(Store, Input(), Request(1), ["statement", "branch", "mcdc"]);
+        Assert.Equal(plain.Messages[1], built.Messages[1]);
+        Assert.Equal(["repair.system", "coverage.repair", "repair.user.level1"], built.Templates.Select(t => t.Id));
+        Assert.Contains(
+            "\n\nCoverage to keep\nThe test class was written to meet these coverage criteria: statement coverage, branch (decision) coverage, MC/DC. While you repair it,",
+            built.Messages[0].Content, StringComparison.Ordinal);
+        Assert.DoesNotContain("Coverage to keep", plain.Messages[0].Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CoverageCriteriaAreParsed()
+    {
+        Assert.Empty(CoverageCriteria.Parse(null));
+        Assert.Empty(CoverageCriteria.Parse(" , "));
+        Assert.Equal(["statement"], CoverageCriteria.Parse("statement"));
+        Assert.Equal(["statement", "branch", "ep", "bva"], CoverageCriteria.Parse("bva,EP, branch,bva"));
+        Assert.Equal(CoverageCriteria.Ordered, CoverageCriteria.Parse("all"));
+        Assert.Equal(9, CoverageCriteria.Ordered.Count);
+        Assert.Contains("không dùng chung", Assert.Throws<ArgumentException>(() => CoverageCriteria.Parse("all,branch")).Message, StringComparison.Ordinal);
+        Assert.Contains("--coverage không có decision", Assert.Throws<ArgumentException>(() => CoverageCriteria.Parse("decision,branch")).Message, StringComparison.Ordinal);
+        foreach (var criterion in CoverageCriteria.Ordered)
+        {
+            Assert.Equal("coverage." + criterion, Store.Get(CoverageCriteria.TemplatePath(criterion)).Id);
+        }
     }
 
     // F2 uses the level 2 template as it is, with the signature of each failed attempt (Chính, 20/11/2026).

@@ -49,7 +49,7 @@
 arrow gen <class…> [--project <dir> | --repo <url> [--ref <ref>]] [--package <pkg>]
           [--model <tên>] [--rounds <N>] [--no-repair] [--no-metrics] [--no-pit] [--no-confirm-regression]
           [--yes] [--dry-run] [--jobs <n>] [--max-tokens <n>] [--resume <run>] [--json] [--plain]
-          [--c0 <file.java> [--c0-model <nhãn>] [--c0-state <TRẠNG THÁI>]]
+          [--c0 <file.java> [--c0-model <nhãn>] [--c0-state <TRẠNG THÁI>]] [--coverage <tiêu chí,…>]
 ```
 
 | Tuỳ chọn | Mặc định | Ý nghĩa |
@@ -74,6 +74,7 @@ arrow gen <class…> [--project <dir> | --repo <url> [--ref <ref>]] [--package <
 | `--c0 <file.java>` | — | Dùng bộ test có sẵn trong file làm c0 thay vì gọi model sinh, rồi xác minh và sửa; chỉ với một class (P04 §6.8). Thêm 20/11/2026 |
 | `--c0-model <nhãn>` | — | Model đã viết bộ test của `--c0`; ghi `generation_model`, `same_model` (P04 §6.8) |
 | `--c0-state <TRẠNG THÁI>` | — | Trạng thái trước đây của bộ test `--c0`, chỉ để ghi lại (`c0_previous_state`) |
+| `--coverage <tiêu chí,…>` | không yêu cầu | Tiêu chí phủ mà prompt yêu cầu model nhắm tới: `statement`, `branch`, `condition`, `multiple`, `mcdc`, `path`, `loop`, `ep`, `bva`, hoặc `all` (P02 §3.5). Thêm 15/12/2026 |
 
 **Kiểm tra tham số** trước khi chạy:
 - không có class và không có `--package` → lỗi;

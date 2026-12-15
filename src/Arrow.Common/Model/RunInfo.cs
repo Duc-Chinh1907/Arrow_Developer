@@ -61,6 +61,7 @@ public sealed record RunProject(
 /// <param name="Strategy">Prompting strategy of c0 (<c>prompts.strategy</c>); the default in a <c>run.json</c> written before the setting existed.</param>
 /// <param name="Mechanism">Repair mechanism (<c>repair.mechanism</c>); <c>adaptive</c> in a <c>run.json</c> written before the setting existed.</param>
 /// <param name="C0">The c0 of <c>--c0</c> (P04 §6.8); null when the model generates c0.</param>
+/// <param name="Coverage">Criteria of <c>--coverage</c> in prompt order (P02 §3.5); null when none was asked.</param>
 public sealed record RunConfig(
     string Model,
     string ProviderHost,
@@ -72,7 +73,8 @@ public sealed record RunConfig(
     string Strategy = Generation.GenerationStrategies.Default,
     bool ConfirmRegression = true,
     string Mechanism = Generation.RepairMechanisms.Default,
-    Generation.C0File? C0 = null);
+    Generation.C0File? C0 = null,
+    IReadOnlyList<string>? Coverage = null);
 
 /// <summary>One CUT of a run and its progress.</summary>
 public sealed record RunTarget(string CutFqn, TargetState State);

@@ -289,6 +289,34 @@ public sealed class GenExecutableTests : IDisposable
         Assert.Contains("đúng một class", two.Output, StringComparison.Ordinal);
     }
 
+    // --coverage (P02 §3.5, Chính 15/12/2026): c0 is asked with the blocks of the criteria, every repair round with the block that keeps them.
+    [Fact]
+    public async Task GenWithCoverageCriteria()
+    {
+        await ConfigureAsync();
+        var run = await Gen("o8-o3-o4-o7-o1", null, "--yes", "--dry-run", "--coverage", "mcdc,branch");
+        Assert.True(run.ExitCode == 0, run.Output);
+        Assert.Contains("Prompt yêu cầu model nhắm phủ: statement, branch, mcdc.", run.Output, StringComparison.Ordinal);
+
+        var dir = RunDir(run);
+        using var c0 = JsonDocument.Parse(await File.ReadAllTextAsync(TargetFile(dir, "block2/prompt.json"), TestContext.Current.CancellationToken));
+        Assert.Equal(
+            ["generation.system.zero_shot_project_aware", "coverage.common", "coverage.statement", "coverage.branch", "coverage.mcdc", "generation.user.project_aware"],
+            c0.RootElement.GetProperty("templates").EnumerateArray().Select(t => t.GetProperty("id").GetString()));
+        Assert.Contains("Modified condition/decision coverage (MC/DC)", c0.RootElement.GetProperty("messages")[0].GetProperty("content").GetString(), StringComparison.Ordinal);
+
+        using var round = JsonDocument.Parse(await File.ReadAllTextAsync(TargetFile(dir, "block3/round_1/prompt.json"), TestContext.Current.CancellationToken));
+        Assert.Contains("coverage criteria: statement coverage, branch (decision) coverage, MC/DC.", round.RootElement.GetProperty("messages")[0].GetProperty("content").GetString(), StringComparison.Ordinal);
+
+        using var runJson = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(dir, "run.json"), TestContext.Current.CancellationToken));
+        Assert.Equal(["statement", "branch", "mcdc"], runJson.RootElement.GetProperty("config").GetProperty("coverage").EnumerateArray().Select(c => c.GetString()));
+        Assert.Contains("phủ statement,branch,mcdc", (await Arrow(null, null, "show", Path.GetFileName(dir), "--plain")).Output, StringComparison.Ordinal);
+
+        var wrong = await Gen("o8-o3-o4-o7-o1", null, "--coverage", "decision");
+        Assert.Equal(2, wrong.ExitCode);
+        Assert.Contains("--coverage không có decision", wrong.Output, StringComparison.Ordinal);
+    }
+
     // P04 §6.8: a c0 file that is VALID now is not repaired, whatever its earlier state; no model is called at all.
     [Fact]
     public async Task AC0FileThatIsValidNowIsNotRepaired()
