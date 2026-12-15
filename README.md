@@ -77,6 +77,15 @@ Run bị ngắt (Ctrl+C, mất mạng, hết ngân sách token) chạy tiếp đ
 
 Quy trình sinh test lần đầu (c0) mặc định đưa cấu hình project vào prompt (`zero_shot_project_aware`). Để thử hai quy trình khác của nghiên cứu: `arrow config set prompts.strategy zero_shot` hoặc `few_shot` (2 ví dụ có sẵn); hai quy trình này không cho model biết test framework của project nên dễ lỗi biên dịch hơn. Trả về mặc định: `arrow config unset prompts.strategy`.
 
+Dùng prompt riêng thay cho prompt của ARROW:
+
+```bash
+arrow prompts list                                     # các prompt và placeholder (* là bắt buộc)
+arrow prompts export my-prompts                        # chép prompt của ARROW ra để sửa
+arrow prompts set generation.user.project_aware my-prompts/generation/user/project_aware.md
+arrow prompts reset                                    # dùng lại prompt của ARROW
+```
+
 Bộ test VALID chỉ có nghĩa là test đạt trên code hiện tại. ARROW cảnh báo trước khi hỏi ghi file khi bộ test không gọi method nào của class, hoặc khi vòng sửa đã đổi kỳ vọng cho khớp code (code có thể có bug): đọc lại bộ test trước khi ghi.
 
 Lần chạy sau trên cùng project (project, build và JDK không đổi, trong 7 ngày) dùng lại kết quả chạy test sẵn có đã đo, nên nhanh hơn lần đầu. `--fresh-baseline` buộc đo lại.

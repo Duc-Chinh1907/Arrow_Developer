@@ -31,10 +31,12 @@ public interface IPromptTemplateStore
 }
 
 /// <summary>
-/// Loads the embedded templates and, when <c>prompts.override_dir</c> is set, the files that replace them (P02 §3.1). Every file is
-/// checked at load time, before any run starts: the placeholders in the body and in the front matter must be the same set, and the
-/// <c>id</c> must be the one this path has. A file that fails, or an override with another set of placeholders, is
-/// <c>B2_TEMPLATE_INVALID</c>.
+/// Loads the embedded templates and, when <c>prompts.override_dir</c> is set, the files that replace them (P02 §3.1, §3.6). Every file
+/// is checked at load time, before any run starts, and a file that fails is <c>B2_TEMPLATE_INVALID</c>:
+/// - an embedded file must have a front matter whose <c>placeholders</c> equal the <c>{{…}}</c> of its body, and the <c>id</c> of its path;
+/// - an override (<see cref="ParseOverride"/>) may omit the front matter; it must keep the placeholders of
+///   <see cref="RequiredPlaceholders"/> and use no placeholder the embedded file does not have. Leaving out another one is a warning
+///   (<see cref="OverrideWarnings"/>).
 /// </summary>
 public sealed partial class PromptTemplateStore : IPromptTemplateStore
 {
@@ -64,6 +66,38 @@ public sealed partial class PromptTemplateStore : IPromptTemplateStore
         ["coverage/bva.md"] = "coverage.bva",
     };
 
+    /// <summary>
+    /// Placeholders an override must keep (Chính, 15/12/2026): without them the model does not see the class, the failing test or its
+    /// error. The others may be left out with a warning; the class and package names are set again by the normalisation (P02 §5).
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlySet<string>> RequiredPlaceholders { get; } = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
+    {
+        ["generation/user/project_aware.md"] = new HashSet<string>(["cut_source"], StringComparer.Ordinal),
+        ["generation/user/default.md"] = new HashSet<string>(["cut_source"], StringComparer.Ordinal),
+        ["repair/user/level1.md"] = new HashSet<string>(["cut_source", "test_source", "error_block"], StringComparer.Ordinal),
+        ["repair/user/level2.md"] = new HashSet<string>(["cut_source", "test_source", "error_block"], StringComparer.Ordinal),
+        ["repair/user/level3.md"] = new HashSet<string>(["cut_source", "test_source", "error_block"], StringComparer.Ordinal),
+        ["coverage/_repair.md"] = new HashSet<string>(["coverage_criteria"], StringComparer.Ordinal),
+    };
+
+    /// <summary>What each placeholder holds, for the messages about overrides.</summary>
+    public static IReadOnlyDictionary<string, string> PlaceholderMeaning { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["cut_fqn"] = "tên đầy đủ của class cần test",
+        ["cut_path"] = "đường dẫn file của class cần test",
+        ["cut_source"] = "mã nguồn class cần test",
+        ["test_package"] = "package của lớp test",
+        ["test_class_name"] = "tên lớp test",
+        ["repository_configuration"] = "cấu hình project: Java, test framework, thư viện, đường dẫn",
+        ["failure_summary"] = "câu mô tả loại lỗi của bộ test",
+        ["error_block"] = "lỗi biên dịch hoặc lỗi chạy cần sửa",
+        ["test_source"] = "mã bộ test đang lỗi",
+        ["extra_context"] = "thông tin bổ sung về API và method liên quan",
+        ["failed_attempts"] = "các lần sửa trước đã thất bại",
+        ["failing_methods"] = "các test method cần viết lại",
+        ["coverage_criteria"] = "các tiêu chí phủ đã chọn",
+    };
+
     private const string ResourcePrefix = "Arrow.Business.Prompts.";
 
     private readonly Dictionary<string, PromptTemplate> _templates = new(StringComparer.Ordinal);
@@ -77,6 +111,7 @@ public sealed partial class PromptTemplateStore : IPromptTemplateStore
         }
 
         var overridden = new List<string>();
+        var warnings = new List<string>();
         if (!string.IsNullOrWhiteSpace(overrideDir))
         {
             if (!Directory.Exists(overrideDir))
@@ -92,22 +127,105 @@ public sealed partial class PromptTemplateStore : IPromptTemplateStore
                     continue;
                 }
 
-                var custom = Parse(path, File.ReadAllText(file), id, overridden: true);
-                var embedded = _templates[path];
-                if (!custom.Placeholders.SetEquals(embedded.Placeholders))
-                {
-                    throw Invalid($"{path} (ghi đè): bộ placeholder phải giống bản nhúng. Bản nhúng: {Names(embedded.Placeholders)}. Bản ghi đè: {Names(custom.Placeholders)}.");
-                }
-
-                _templates[path] = custom;
+                _templates[path] = ParseOverride(path, File.ReadAllText(file), _templates[path], out var fileWarnings);
+                warnings.AddRange(fileWarnings);
                 overridden.Add(path);
             }
         }
 
         OverriddenFiles = overridden;
+        OverrideWarnings = warnings;
     }
 
     public IReadOnlyList<string> OverriddenFiles { get; }
+
+    /// <summary>Placeholders the overrides leave out (not required ones), one line each.</summary>
+    public IReadOnlyList<string> OverrideWarnings { get; }
+
+    /// <summary>The path of a template named by its <c>id</c> (<c>repair.user.level1</c>) or its path (<c>repair/user/level1.md</c>); null when none.</summary>
+    public static string? PathOf(string name)
+    {
+        var trimmed = name.Trim().Replace('\\', '/');
+        return Required.FirstOrDefault(r => r.Value == trimmed || r.Key == trimmed || r.Key == trimmed + ".md").Key;
+    }
+
+    /// <summary>The embedded file of <paramref name="path"/> as it is, front matter included (for <c>arrow prompts export</c>).</summary>
+    public static string EmbeddedText(string path) => ReadEmbedded(path).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+    /// <summary>
+    /// A file that replaces <paramref name="embedded"/> (P02 §3.6). The front matter may be left out: the <c>id</c> is then the one of the
+    /// path, the version <c>user</c> and the placeholders those of the body. A front matter that is given must have the right <c>id</c>,
+    /// and its <c>placeholders</c>, if listed, must equal the body. The body must keep <see cref="RequiredPlaceholders"/> and may use only
+    /// placeholders of <paramref name="embedded"/>; the others it leaves out are returned as <paramref name="warnings"/>.
+    /// </summary>
+    public static PromptTemplate ParseOverride(string path, string fileText, PromptTemplate embedded, out IReadOnlyList<string> warnings)
+    {
+        var text = fileText.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        if (text.Length > 0 && text[0] == '\uFEFF')
+        {
+            text = text[1..];
+        }
+
+        var withHeader = text.StartsWith("---\n", StringComparison.Ordinal) && text.IndexOf("\n---\n", 3, StringComparison.Ordinal) > 0;
+        if (!withHeader)
+        {
+            var used = UsedPlaceholders(text);
+            text = $"---\nid: {embedded.Id}\nversion: user\nrole: {embedded.Role}\n" + (used.Count > 0 ? $"placeholders: {string.Join(", ", used.Order())}\n" : "") + "---\n" + text;
+        }
+        else if (!HeaderLines(text).ContainsKey("placeholders"))
+        {
+            var used = UsedPlaceholders(text[(text.IndexOf("\n---\n", 3, StringComparison.Ordinal) + 5)..]);
+            if (used.Count > 0)
+            {
+                text = "---\n" + $"placeholders: {string.Join(", ", used.Order())}\n" + text[4..];
+            }
+        }
+
+        var custom = Parse(path, text, embedded.Id, overridden: true);
+        var unknown = custom.Placeholders.Except(embedded.Placeholders).Order().ToList();
+        if (unknown.Count > 0)
+        {
+            throw Invalid($"{path} (ghi đè): placeholder lạ {Names(unknown.Select(u => "{{" + u + "}}"))}. Placeholder dùng được: {Names(embedded.Placeholders.Order().Select(u => "{{" + u + "}}"))}.");
+        }
+
+        var missing = RequiredPlaceholders.GetValueOrDefault(path, new HashSet<string>()).Except(custom.Placeholders).Order().ToList();
+        if (missing.Count > 0)
+        {
+            throw Invalid($"{path} (ghi đè): thiếu placeholder bắt buộc " + string.Join("; ", missing.Select(m => "{{" + m + "}} = " + PlaceholderMeaning.GetValueOrDefault(m, m)))
+                          + ". Thiếu nó model không có dữ liệu để làm việc; thêm placeholder vào chỗ muốn đặt dữ liệu.");
+        }
+
+        if (path == "repair/failure_summaries.md")
+        {
+            var states = new[] { "COMPILE", "UNKNOWN", "DISCOVERY", "RUNTIME", "ASSERTION", "REGRESSION" };
+            var absent = states.Where(s => !custom.Body.Split('\n').Any(l => l.StartsWith(s + ":", StringComparison.Ordinal))).ToList();
+            if (absent.Count > 0)
+            {
+                throw Invalid($"{path} (ghi đè): thiếu câu cho trạng thái {string.Join(", ", absent)} (mỗi dòng dạng TRẠNG_THÁI: câu).");
+            }
+        }
+
+        warnings = embedded.Placeholders.Except(custom.Placeholders).Order()
+            .Select(o => $"Prompt riêng {path} không dùng {{{{{o}}}}} ({PlaceholderMeaning.GetValueOrDefault(o, o)}): model không nhận được thông tin này.")
+            .ToList();
+        return custom;
+    }
+
+    private static Dictionary<string, string> HeaderLines(string text)
+    {
+        var end = text.IndexOf("\n---\n", 3, StringComparison.Ordinal);
+        var header = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in text[4..end].Split('\n'))
+        {
+            var colon = line.IndexOf(':', StringComparison.Ordinal);
+            if (colon > 0)
+            {
+                header[line[..colon].Trim()] = line[(colon + 1)..].Trim();
+            }
+        }
+
+        return header;
+    }
 
     public PromptTemplate Get(string path) =>
         _templates.TryGetValue(path, out var template) ? template : throw Invalid($"không có template {path}");

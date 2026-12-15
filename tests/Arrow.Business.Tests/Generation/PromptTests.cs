@@ -112,12 +112,13 @@ public sealed class PromptTests : IDisposable
         Assert.Contains("c", Assert.Throws<ArrowException>(() => PromptTemplateStore.Render(template, new Dictionary<string, string> { ["a"] = "1", ["b"] = "2", ["c"] = "3" })).Message, StringComparison.Ordinal);
     }
 
-    private string WriteOverride(string path, string content)
+    private string WriteOverride(string path, string content, string folder = "")
     {
-        var file = Path.Combine(_root, path.Replace('/', Path.DirectorySeparatorChar));
+        var root = Path.Combine(_root, folder);
+        var file = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, content);
-        return _root;
+        return root;
     }
 
     [Fact]
@@ -137,19 +138,45 @@ public sealed class PromptTests : IDisposable
         Assert.False(store.Get("repair/user/level1.md").Overridden);
     }
 
+    // P02 §3.6 (Chính, 15/12/2026): an override keeps the required placeholders; leaving out another one is a warning.
     [Fact]
-    public void AnOverrideWithAnotherSetOfPlaceholdersIsRefused()
+    public void AnOverrideWithoutARequiredPlaceholderIsRefused()
     {
-        var level1 = Store.Get("repair/user/level1.md");
-        var fewer = "---\nid: repair.user.level1\nversion: x\nrole: user\nplaceholders: cut_fqn\n---\n{{cut_fqn}}\n";
+        var fewer = "---\nid: repair.user.level1\nversion: x\nrole: user\nplaceholders: cut_fqn, cut_source\n---\n{{cut_fqn}}\n{{cut_source}}\n";
         var error = Assert.Throws<ArrowException>(() => new PromptTemplateStore(WriteOverride("repair/user/level1.md", fewer)));
         Assert.Equal(ErrorCodes.B2TemplateInvalid, error.Code);
-        Assert.Contains("repair/user/level1.md", error.Message, StringComparison.Ordinal);
-        Assert.Contains("error_block", error.Message, StringComparison.Ordinal);
-        Assert.NotNull(level1);
+        Assert.Contains("repair/user/level1.md (ghi đè): thiếu placeholder bắt buộc {{error_block}} = lỗi biên dịch hoặc lỗi chạy cần sửa; {{test_source}} = mã bộ test đang lỗi", error.Message, StringComparison.Ordinal);
 
         // A missing folder is an error too, not a silent fallback.
         Assert.Equal(ErrorCodes.B2TemplateInvalid, Assert.Throws<ArrowException>(() => new PromptTemplateStore(Path.Combine(_root, "nowhere"))).Code);
+    }
+
+    [Fact]
+    public void AnOverrideMayLeaveOutOptionalPlaceholdersAndItsFrontMatter()
+    {
+        var store = new PromptTemplateStore(WriteOverride("generation/user/project_aware.md", "Write tests for this class:\n{{cut_source}}\n"));
+        var custom = store.Get("generation/user/project_aware.md");
+        Assert.Equal(("generation.user.project_aware", "user", "user", true), (custom.Id, custom.Version, custom.Role, custom.Overridden));
+        Assert.Equal(["cut_source"], custom.Placeholders);
+        Assert.Contains(store.OverrideWarnings, w => w.Contains("{{repository_configuration}} (cấu hình project", StringComparison.Ordinal));
+        Assert.Equal(5, store.OverrideWarnings.Count);
+
+        // The prompt is built from the placeholders the file has.
+        var built = PromptBuilder.Generation(store, Input());
+        Assert.Equal("Write tests for this class:\n" + Input().CutSource.TrimEnd('\n') + "\n", built.Messages[1].Content);
+    }
+
+    [Fact]
+    public void AnOverrideWithAnUnknownPlaceholderOrAMissingStateIsRefused()
+    {
+        var typo = Assert.Throws<ArrowException>(() => new PromptTemplateStore(WriteOverride("generation/user/default.md", "{{cut_sorce}} {{cut_source}}\n")));
+        Assert.Contains("placeholder lạ {{cut_sorce}}", typo.Message, StringComparison.Ordinal);
+
+        var summaries = "COMPILE: a\nUNKNOWN: b\nDISCOVERY: c\nRUNTIME: d\nASSERTION: e\n";
+        var missing = Assert.Throws<ArrowException>(() => new PromptTemplateStore(WriteOverride("repair/failure_summaries.md", summaries, "b")));
+        Assert.Contains("thiếu câu cho trạng thái REGRESSION", missing.Message, StringComparison.Ordinal);
+
+        Assert.Throws<ArrowException>(() => new PromptTemplateStore(WriteOverride("repair/system.md", "---\nid: repair.wrong\n---\nx\n", "c")));
     }
 
     // ── Builder ──────────────────────────────────────────────────────────────────

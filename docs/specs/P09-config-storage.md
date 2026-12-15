@@ -39,6 +39,7 @@
 ARROW_HOME/
   config.json                    cấu hình người dùng (Mục 3)
   secrets/                       khoá API đã mã hoá (Mục 4), quyền chỉ chủ sở hữu
+  prompts/                       prompt riêng của `arrow prompts set` (P02 §3.6)
   tools/                         công cụ ngoài đã tải (Mục 6)
     tools.installed.json
   mirrors/<host>/<owner>/<repo>.git   bản sao git dùng chung (P01)
@@ -244,6 +245,7 @@ runs/<run_id>/
               "no_pit": false, "strategy": "zero_shot_project_aware", "confirm_regression": true, "mechanism": "adaptive",
               "c0": null, "coverage": null },
   "prompts_sha256": { "repair/user/level1.md": "…", "…": "…" },
+  "prompts_custom": null,
   "tools": { "java_helper": "sha256:…", "jacoco": "0.8.12", "pit": "1.17.4", "tsdetect": "2.2" },
   "targets": [ { "cut_fqn": "com.myshop.OrderService", "state": "DONE" } ],
   "totals": { "llm_calls": 6, "tokens_in": 24310, "tokens_out": 7010, "cost_usd": 0.0210 }

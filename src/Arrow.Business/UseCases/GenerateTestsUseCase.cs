@@ -173,6 +173,19 @@ public sealed class GenerateTestsUseCase(
         var limits = LlmLimits.From(settings, options.MaxTokens);
         _ = llms.CreateProvider(model, limits); // CFG_SECRET_MISSING before anything starts
         var templates = new PromptTemplateStore(settings.Prompts.OverrideDir);
+        if (templates.OverriddenFiles.Count > 0)
+        {
+            // P02 §3.6: say which prompts are not ARROW's, and what the custom ones leave out.
+            warnings.Add($"Đang dùng prompt riêng (prompts.override_dir = {settings.Prompts.OverrideDir}): {string.Join(", ", templates.OverriddenFiles)}. Xem: arrow prompts list");
+            warnings.AddRange(templates.OverrideWarnings);
+        }
+
+        if (settings.Repair.Mechanism == RepairMechanisms.FixedMinus)
+        {
+            // F− removes the configuration block of level 1: a custom prompt without it is refused here, before the first model call.
+            _ = PromptBuilder.WithoutConfiguration(templates.Get(PromptBuilder.RepairUserPath(1)));
+        }
+
         if (c0 is null && StrategyWarning(settings.Prompts.Strategy) is { } strategyWarning)
         {
             warnings.Add(strategyWarning);
@@ -228,7 +241,8 @@ public sealed class GenerateTestsUseCase(
             ? r.Info with { Status = RunStatus.Running, FinishedAt = null }
             : new RunInfo(id, arrowVersion, DateTimeOffset.UtcNow, null, RunStatus.Running, command, project,
                 new RunConfig(model.Name, model.BaseUrl.Host, repair.Rounds, repair.EarlyStopP, repair.Enabled, measure is not null, measure is not null && options.NoPit, settings.Prompts.Strategy, settings.Verification.ConfirmRegression, repair.Mechanism, c0, coverage.Count == 0 ? null : coverage),
-                templates.All().ToDictionary(t => t.Path, t => t.Sha256), new Dictionary<string, string>(), [], RunTotals.Zero);
+                templates.All().ToDictionary(t => t.Path, t => t.Sha256), new Dictionary<string, string>(), [], RunTotals.Zero,
+                templates.OverriddenFiles.Count == 0 ? null : templates.OverriddenFiles);
         var handle = resume?.Handle ?? runs.Create(info);
         if (resume is not null)
         {

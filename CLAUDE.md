@@ -73,6 +73,9 @@ It is the product version of the team's research framework. There is **no resear
 - Decided 15/12/2026 (Chính), after the committee review 1.1 (coverage criteria, SWT answers): `arrow gen --coverage <list>` (CLI only) = `statement` (always added), `branch`, `condition`, `multiple`, `mcdc`, `path`, `loop`, `ep`, `bva`, or `all` (P02 §3.5).
   - Blocks in `src/Arrow.Business/Prompts/coverage/` (written by Claude, version `coverage-v1`): `_common.md` then each criterion, appended to the c0 system prompt in `CoverageCriteria.Ordered` order; repair rounds get `_repair.md` (`{{coverage_criteria}}`): keep the tests of those criteria.
   - Default none: without the option the prompts are byte for byte `team-v1`. `run.json` `config.coverage`, kept by `--resume`; a warning says only statement and branch are measured.
+- Decided 15/12/2026 (Chính): end users may replace ARROW's prompts with `arrow prompts list|show|export|set|reset` (P02 §3.6, `PromptsUseCase`), on top of `prompts.override_dir`.
+  - Required placeholders only (`PromptTemplateStore.RequiredPlaceholders`): `cut_source`; for repair also `test_source` and `error_block`; `coverage_criteria`. Missing or unknown ones are `B2_TEMPLATE_INVALID`; leaving out the others is a warning. This replaced "the same set as the embedded file".
+  - `set` writes into `ARROW_HOME/prompts` unless `prompts.override_dir` is set; `reset` never deletes files outside `ARROW_HOME/prompts`. `run.json` `prompts_custom`.
 - Nothing is open for the team review any more.
 
 ## Secrets

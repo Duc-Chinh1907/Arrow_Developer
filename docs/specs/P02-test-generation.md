@@ -111,8 +111,7 @@ Sai thì báo `B2_TEMPLATE_INVALID`, không chạy.
 
 **Ghi đè bằng thư mục riêng:**
 - `prompts.override_dir` (P09) trỏ tới một thư mục có cùng cấu trúc. File nào có trong thư mục đó thì thay bản nhúng; file nào không có thì giữ bản nhúng.
-- File ghi đè cũng phải qua kiểm tra trên, và **phải có cùng tập placeholder** với bản nhúng.
-- Có ghi đè thì in `[!] Dùng template tuỳ chỉnh: <danh sách file>`.
+- Quy tắc cho file ghi đè và nhóm lệnh `arrow prompts`: §3.6.
 
 **Quy trình sinh** (`prompts.strategy`, P09; thêm 18/11/2026, Chính chọn): chọn cặp template của lượt GENERATE theo R02 §3.
 
@@ -209,6 +208,41 @@ Thêm 15/12/2026 (Chính), sau góp ý của Hội đồng 1.1 về tiêu chí p
 **Lưu và hiển thị:** `run.json` `config.coverage` (danh sách theo thứ tự trên, `null` khi không có), giữ khi `--resume`. `gen` in cảnh báo `[!] Prompt yêu cầu model nhắm phủ: statement, branch, mcdc. ARROW chỉ đo được phủ câu lệnh và nhánh (JaCoCo); các tiêu chí khác cần tự kiểm trên bộ test.` `arrow show` in `phủ statement,branch,mcdc`.
 
 **Giới hạn:** khối 4 chỉ đo phủ dòng, nhánh (JaCoCo) và mutation (PIT). Điều kiện, đa điều kiện, MC/DC, đường, vòng lặp, phân vùng và biên chỉ là **yêu cầu trong prompt**, ARROW không kiểm model có làm đúng hay không.
+
+### 3.6 Prompt riêng của người dùng (`arrow prompts`)
+
+Thêm 15/12/2026 (Chính): người dùng thay được prompt của ARROW bằng prompt của mình. Cơ chế vẫn là `prompts.override_dir`; nhóm lệnh `arrow prompts` chỉ giúp dùng nó mà không phải tự dựng thư mục.
+
+| Lệnh | Việc |
+|---|---|
+| `arrow prompts list` | Mọi prompt: id, nguồn (`ARROW` hoặc `riêng`), phiên bản, placeholder (dấu `*` là bắt buộc khi thay) |
+| `arrow prompts show <tên>` | In file đang dùng |
+| `arrow prompts export <thư mục> [--force]` | Chép mọi prompt của ARROW ra để sửa; file đã có thì giữ, trừ khi `--force` |
+| `arrow prompts set <tên> <file.md>` | Kiểm tra rồi thay một prompt |
+| `arrow prompts reset [<tên>]` | Dùng lại prompt của ARROW, một hoặc tất cả |
+
+`<tên>` là id (`repair.user.level1`) hoặc đường dẫn (`repair/user/level1.md`).
+
+**Placeholder của prompt riêng** (khác trước: từng phải trùng hoàn toàn với bản nhúng):
+
+| Prompt | Bắt buộc |
+|---|---|
+| `generation/user/*` | `{{cut_source}}` |
+| `repair/user/level1–3` | `{{cut_source}}`, `{{test_source}}`, `{{error_block}}` |
+| `coverage/_repair.md` | `{{coverage_criteria}}` |
+
+- **Thiếu cái bắt buộc:** `B2_TEMPLATE_INVALID`, kèm ý nghĩa của placeholder. Model không có dữ liệu để làm việc nên không gọi.
+- **Bỏ cái khác:** nhận, cảnh báo khi `set`, khi `list` và mỗi lần `gen`. Tên lớp và package của test không bắt buộc vì bước chuẩn hoá (§5) đặt lại.
+- **Placeholder bản nhúng không có** (ví dụ gõ sai `{{cut_sorce}}`): `B2_TEMPLATE_INVALID`, vì chuỗi đó sẽ được gửi nguyên văn.
+- `repair/failure_summaries.md` phải đủ câu cho 6 trạng thái.
+- Phần đầu `---` bỏ được: ARROW tự thêm `id`, `version: user`, `role`, `placeholders`. Nếu có thì `id` phải đúng.
+- `repair.mechanism = fixed_minus` cần `{{repository_configuration}}` trong `level1.md` (P04 §6.7); thiếu thì `gen` dừng trước lượt gọi đầu tiên.
+
+**Nơi lưu:**
+- `set` ghi vào `prompts.override_dir` nếu đã đặt; chưa đặt thì ghi vào `ARROW_HOME/prompts/` và đặt khoá đó ở tầng người dùng. File lỗi thì không ghi gì. Một prompt **khác** trong thư mục bị lỗi thì chỉ cảnh báo.
+- `reset` chỉ xoá file trong `ARROW_HOME/prompts/`. Thư mục do người dùng tự đặt không bị đụng tới: `reset` bỏ khoá cấu hình và giữ nguyên file; `reset <tên>` ở thư mục đó báo `CLI_ARGS`.
+
+**Kiểm tra và ghi lại:** mọi prompt riêng được kiểm khi `gen` bắt đầu, trước khi tạo run. `gen` in `[!] Đang dùng prompt riêng (prompts.override_dir = …): <danh sách file>`. `run.json` có `prompts_custom` (danh sách file, `null` khi không có) và `prompts_sha256` của file thật; `arrow show` in `Prompt riêng: …`. Câu trả lời của model vẫn qua §5 và 5 bước xác minh như thường.
 
 ## 4. Gọi model
 

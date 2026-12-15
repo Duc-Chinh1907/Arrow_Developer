@@ -130,6 +130,7 @@ public sealed class CliApp
         root.Subcommands.Add(ShowCommand.BuildShow(this));
         root.Subcommands.Add(DoctorCommand.Build(this));
         root.Subcommands.Add(ConfigCommand.Build(this));
+        root.Subcommands.Add(PromptsCommand.Build(this));
         root.Subcommands.Add(SecretsCommand.Build(this));
 
         // "arrow" alone opens the interactive session (P08 §5); without a keyboard, with --json, or inside a session (a line of

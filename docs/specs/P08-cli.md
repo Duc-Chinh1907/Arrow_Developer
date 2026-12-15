@@ -32,6 +32,7 @@
 | `arrow history [--limit n]` | Danh sách run | `HistoryUseCase` | P09 §5.4 |
 | `arrow show <run> [<class>]` | Chi tiết run, class, từng vòng sửa | `ShowRunUseCase` | Mục 2.7 |
 | `arrow config list\|get\|set\|unset\|path` | Cấu hình | `ConfigUseCase` | P09 §3.4 |
+| `arrow prompts list\|show\|export\|set\|reset` | Xem prompt, thay bằng prompt riêng (thêm 15/12/2026) | `PromptsUseCase` | P02 §3.6 |
 | `arrow secrets list\|set\|remove` | Khoá API | `SecretsUseCase` | P09 §4 |
 | `arrow tools install\|list` | Công cụ ngoài | `ToolsUseCase` | P09 §6 |
 | `arrow clean --work\|--runs\|--mirrors` | Dọn dữ liệu | `CleanUseCase` | P09 §8 |
