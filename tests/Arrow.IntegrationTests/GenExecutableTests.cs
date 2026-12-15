@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Arrow.DataAccess.Processes;
 using Arrow.DataAccess.Tools;
 using Arrow.IntegrationTests.Fixtures;
@@ -154,6 +155,10 @@ public sealed class GenExecutableTests : IDisposable
         Assert.Equal(id, json.RootElement.GetProperty("runs")[0].GetProperty("run_id").GetString());
     }
 
+    /// <summary>Like <c>Assert.Matches</c>, but a failure prints the whole output: it names the tool that failed and why.</summary>
+    private static void AssertQualityLine(string pattern, ProcessResult run) =>
+        Assert.True(Regex.IsMatch(run.Output, pattern), "No match for: " + pattern + "\n" + run.Output);
+
     // P05 §10 "nghiệm thu": without --no-metrics, gen measures the VALID suite and prints line, branch, mutation and smell.
     [Fact]
     public async Task GenMeasuresTheValidSuite()
@@ -161,7 +166,7 @@ public sealed class GenExecutableTests : IDisposable
         await ConfigureAsync();
         var run = await Arrow(Scenario("valid-at-c0"), null, "gen", "PriceCalculator", "--project", _project.Root, "--plain", "--yes");
         Assert.True(run.ExitCode == 0, run.Output);
-        Assert.Matches(@"Chất lượng: line \d+% · branch \d+% · method \d+% · mutation \d+% · test strength \d+% · smell \d", run.Output);
+        AssertQualityLine(@"Chất lượng: line \d+% · branch \d+% · method \d+% · mutation \d+% · test strength \d+% · smell \d", run);
         using var result = JsonDocument.Parse(await File.ReadAllTextAsync(TargetFile(RunDir(run), "result.json"), TestContext.Current.CancellationToken));
         var tools = result.RootElement.GetProperty("tools");
         Assert.Equal(("OK", "OK", "OK"), (tools.GetProperty("jacoco").GetString(), tools.GetProperty("pit").GetString(), tools.GetProperty("tsdetect").GetString()));
@@ -176,7 +181,7 @@ public sealed class GenExecutableTests : IDisposable
         await ConfigureAsync();
         var run = await Arrow(Scenario("valid-at-c0"), null, "gen", "PriceCalculator", "--project", _project.Root, "--plain", "--yes", "--no-pit", "--dry-run");
         Assert.True(run.ExitCode == 0, run.Output);
-        Assert.Matches(@"Chất lượng: line \d+% · branch \d+% · method \d+% · mutation - ", run.Output);
+        AssertQualityLine(@"Chất lượng: line \d+% · branch \d+% · method \d+% · mutation - ", run);
         using var result = JsonDocument.Parse(await File.ReadAllTextAsync(TargetFile(RunDir(run), "result.json"), TestContext.Current.CancellationToken));
         var tools = result.RootElement.GetProperty("tools");
         Assert.Equal(("OK", "OK"), (tools.GetProperty("jacoco").GetString(), tools.GetProperty("tsdetect").GetString()));

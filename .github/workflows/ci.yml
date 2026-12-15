@@ -83,6 +83,35 @@ jobs:
       - name: Build
         run: dotnet build ARROW.slnx -c Release -warnaserror
 
+      # The tools of block 4 (JaCoCo, PIT, tsDetect) are downloaded once and kept in the cache, where the tests look for them
+      # (arrow-quality-tools in the temp folder). Without this, a failed download skipped the measuring tests and failed two E2E
+      # tests on ubuntu (PRs 54 and 55, 15/12/2026). pwsh, so that the folder is the one Path.GetTempPath() gives to the tests.
+      - name: Measuring tools folder
+        id: tools-dir
+        shell: pwsh
+        run: |
+          $dir = Join-Path ([IO.Path]::GetTempPath()) 'arrow-quality-tools'
+          "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Restore measuring tools
+        id: tools-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.tools-dir.outputs.dir }}/tools
+          key: arrow-tools-${{ runner.os }}-${{ hashFiles('tools/tools.lock.json') }}
+
+      # Checks every sha256 and downloads what is missing; a failure names the tool and the answer of the server.
+      - name: Install measuring tools
+        id: tools-install
+        shell: pwsh
+        run: |
+          for ($try = 1; $try -le 5; $try++) {
+            dotnet src/Arrow.Cli/bin/Release/net10.0/Arrow.Cli.dll tools install --plain --home '${{ steps.tools-dir.outputs.dir }}'
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            if ($try -lt 5) { Write-Host "Attempt $try failed, trying again in 60 s"; Start-Sleep -Seconds 60 }
+          }
+          exit 1
+
       - name: Unit tests
         run: >-
           dotnet test --solution ARROW.slnx -c Release --no-build
@@ -94,6 +123,15 @@ jobs:
           dotnet test --solution ARROW.slnx -c Release --no-build
           --filter-trait "Category=Integration"
           --ignore-exit-code 8 --report-xunit-trx --results-directory TestResults/integration
+
+      # After the integration tests, which add the junit-platform-launcher versions PIT needs; also when they fail, so that the
+      # next run does not download again.
+      - name: Save measuring tools
+        if: always() && steps.tools-install.outcome == 'success' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.tools-dir.outputs.dir }}/tools
+          key: ${{ steps.tools-cache.outputs.cache-primary-key }}
 
       - name: E2E tests
         if: runner.os == 'Linux'
