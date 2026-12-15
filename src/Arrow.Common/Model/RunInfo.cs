@@ -16,6 +16,7 @@ namespace Arrow.Common;
 /// <param name="Tools">Versions of the external tools, e.g. <c>"jacoco": "0.8.12"</c>.</param>
 /// <param name="Targets">The CUTs of the run, in the order the user gave them.</param>
 /// <param name="Totals">Totals over all targets.</param>
+/// <param name="PromptsCustom">Paths of the prompts taken from <c>prompts.override_dir</c> (P02 §3.6); null when every prompt is ARROW's.</param>
 public sealed record RunInfo(
     string RunId,
     string ArrowVersion,
@@ -28,7 +29,8 @@ public sealed record RunInfo(
     IReadOnlyDictionary<string, string> PromptsSha256,
     IReadOnlyDictionary<string, string> Tools,
     IReadOnlyList<RunTarget> Targets,
-    RunTotals Totals);
+    RunTotals Totals,
+    IReadOnlyList<string>? PromptsCustom = null);
 
 /// <summary>Project of a run. Local projects have <c>Root</c>; GitHub projects have <c>Url</c> and <c>GitRef</c>.</summary>
 /// <param name="Kind">Local folder or GitHub repository.</param>

@@ -317,6 +317,39 @@ public sealed class GenExecutableTests : IDisposable
         Assert.Contains("--coverage không có decision", wrong.Output, StringComparison.Ordinal);
     }
 
+    // arrow prompts set (P02 §3.6, Chính 15/12/2026): c0 is asked with the custom prompt; run.json and arrow show name it.
+    [Fact]
+    public async Task GenWithACustomPrompt()
+    {
+        await ConfigureAsync();
+        var mine = Path.Combine(_home, "mine.md");
+        File.WriteAllText(mine, "My own prompt. Test this class:\n{{cut_source}}\n");
+        var set = await Arrow(null, null, "prompts", "set", "generation.user.project_aware", mine, "--plain");
+        Assert.True(set.ExitCode == 0, set.Output);
+
+        var run = await Gen("valid-at-c0", null, "--yes", "--dry-run");
+        Assert.True(run.ExitCode == 0, run.Output);
+        Assert.Contains("Đang dùng prompt riêng", run.Output, StringComparison.Ordinal);
+        Assert.Contains("không dùng {{repository_configuration}}", run.Output, StringComparison.Ordinal);
+
+        var dir = RunDir(run);
+        using var prompt = JsonDocument.Parse(await File.ReadAllTextAsync(TargetFile(dir, "block2/prompt.json"), TestContext.Current.CancellationToken));
+        Assert.StartsWith("My own prompt. Test this class:\npackage com.acme.billing;", prompt.RootElement.GetProperty("messages")[1].GetProperty("content").GetString(), StringComparison.Ordinal);
+        using var runJson = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(dir, "run.json"), TestContext.Current.CancellationToken));
+        Assert.Equal(["generation/user/project_aware.md"], runJson.RootElement.GetProperty("prompts_custom").EnumerateArray().Select(p => p.GetString()));
+        Assert.Contains("Prompt riêng: generation/user/project_aware.md", (await Arrow(null, null, "show", Path.GetFileName(dir), "--plain")).Output, StringComparison.Ordinal);
+
+        // F− needs the configuration block of level 1: refused before a run exists, so no model call is paid for.
+        File.WriteAllText(mine, "{{cut_source}} {{test_source}} {{error_block}}\n");
+        Assert.Equal(0, (await Arrow(null, null, "prompts", "set", "repair.user.level1", mine)).ExitCode);
+        Assert.Equal(0, (await Arrow(null, null, "config", "set", "repair.mechanism", "fixed_minus")).ExitCode);
+        var runs = Directory.GetDirectories(Path.Combine(_home, "runs")).Length;
+        var refused = await Gen("valid-at-c0", null, "--yes", "--dry-run");
+        Assert.Equal(2, refused.ExitCode);
+        Assert.Contains("B2_TEMPLATE_INVALID", refused.Output, StringComparison.Ordinal);
+        Assert.Equal(runs, Directory.GetDirectories(Path.Combine(_home, "runs")).Length);
+    }
+
     // P04 §6.8: a c0 file that is VALID now is not repaired, whatever its earlier state; no model is called at all.
     [Fact]
     public async Task AC0FileThatIsValidNowIsNotRepaired()

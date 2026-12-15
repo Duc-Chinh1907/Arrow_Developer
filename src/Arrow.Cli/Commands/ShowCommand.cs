@@ -77,6 +77,11 @@ internal static class ShowCommand
             context.Renderer.Line($"Model {c.Model} ({c.ProviderHost}) · N={c.Rounds} · {(c.Repair ? (c.Mechanism == RepairMechanisms.Default ? "có sửa" : $"có sửa ({c.Mechanism})") : "không sửa")} · {(c.Quality ? "có đo" : "không đo")} · {(c.C0 is { } c0 ? $"c0 từ file {Path.GetFileName(c0.File)}{(c0.GenerationModel is null ? "" : $" ({c0.GenerationModel})")}" : $"prompt {c.Strategy}")}{(c.Coverage is { Count: > 0 } cov ? $" · phủ {string.Join(",", cov)}" : "")}{(c.ConfirmRegression ? "" : " · không xác nhận regression")}");
         }
 
+        if (r.PromptsCustom is { Count: > 0 } custom)
+        {
+            context.Renderer.Line("Prompt riêng: " + string.Join(", ", custom));
+        }
+
         context.Renderer.Table(
             ["Class", "c0", "Kết quả", "Vòng", "Line", "Branch", "Mutation", "Smell", "Token", "File đã ghi"],
             view.Targets.Select(t => (IReadOnlyList<string>)
