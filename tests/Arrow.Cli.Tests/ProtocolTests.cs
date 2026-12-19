@@ -174,7 +174,9 @@ public class ProtocolTests
         var ask = lines.Single(l => l.GetProperty("t").GetString() == "ask");
         Assert.Equal("secret", ask.GetProperty("kind").GetString());
         Assert.DoesNotContain("SECRET", run.All, StringComparison.Ordinal);
-        Assert.DoesNotContain(cli.Files(), f => f.Text.Contains("sk-test-SECRET-123", StringComparison.Ordinal));
+        // The key is stored only in the secret store (a mode-600 file on Linux and macOS, DPAPI on Windows; P09 §4), never in a log.
+        var secretsDir = Path.Combine(cli.Home, "secrets") + Path.DirectorySeparatorChar;
+        Assert.DoesNotContain(cli.Files(), f => !f.Path.StartsWith(secretsDir, StringComparison.Ordinal) && f.Text.Contains("sk-test-SECRET-123", StringComparison.Ordinal));
         Assert.Equal("...-123", lines.Single(l => l.GetProperty("t").GetString() == "result").GetProperty("value").GetProperty("hint").GetString());
     }
 
