@@ -3,6 +3,7 @@ using System.Globalization;
 using Arrow.Business;
 using Arrow.Business.UseCases;
 using Arrow.Cli.Prompts;
+using Arrow.Cli.Protocol;
 using Arrow.Cli.Rendering;
 using Arrow.Common;
 using Arrow.Common.Errors;
@@ -86,8 +87,20 @@ internal static class GenCommand
         command.AddRange(tokens.Where(t => t != "gen"));
 
         GenerateResult result;
-        await using (var printer = new GenEventPrinter(context.Renderer, context.Globals.Verbose))
+        if (context.Globals.Protocol)
         {
+            // The extension gets every event and answers the questions itself (P12 §3).
+            result = await context.Get<IGenerateTestsUseCase>().RunAsync(
+                request,
+                command,
+                repo is null ? request.Location : context.ProjectRoot,
+                new ProtocolEventSink(context.Get<ProtocolChannel>()),
+                context.Get<IConfirmation>(),
+                ct).ConfigureAwait(false);
+        }
+        else
+        {
+            await using var printer = new GenEventPrinter(context.Renderer, context.Globals.Verbose);
             result = await context.Get<IGenerateTestsUseCase>().RunAsync(
                 request,
                 command,
@@ -98,7 +111,7 @@ internal static class GenCommand
         }
 
         context.Renderer.Json(new { run_id = result.RunId, run_dir = result.RunDir, status = result.Status, exit_code = result.ExitCode, targets = result.Targets, totals = result.Totals, warnings = result.Warnings });
-        if (context.Renderer.Mode != RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             Print(context.Renderer, result);
         }

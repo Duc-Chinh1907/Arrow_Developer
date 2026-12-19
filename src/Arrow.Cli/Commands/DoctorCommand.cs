@@ -1,5 +1,6 @@
 using System.CommandLine;
 using Arrow.Business.UseCases;
+using Arrow.Cli.Rendering;
 
 namespace Arrow.Cli.Commands;
 
@@ -17,7 +18,7 @@ internal static class DoctorCommand
 
     internal static async Task<int> RunAsync(CommandContext context, CancellationToken ct)
     {
-        var json = context.Renderer.Mode == Rendering.RenderMode.Json;
+        var json = context.Renderer.IsStructured();
         if (!json)
         {
             context.Renderer.Line("Kiểm tra môi trường");

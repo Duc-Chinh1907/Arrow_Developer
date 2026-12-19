@@ -1,5 +1,7 @@
 using System.CommandLine;
 using Arrow.Business.UseCases;
+using Arrow.Cli.Prompts;
+using Arrow.Cli.Rendering;
 using Arrow.Common.Errors;
 using Spectre.Console;
 
@@ -34,7 +36,7 @@ internal static class SecretsCommand
     {
         var secrets = context.Get<SecretsUseCase>().List();
         context.Renderer.Json(new { secrets });
-        if (context.Renderer.Mode != Rendering.RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             if (secrets.Count == 0)
             {
@@ -57,6 +59,12 @@ internal static class SecretsCommand
         if (fromStdin)
         {
             value = context.Console.In.ReadLine() ?? "";
+        }
+        else if (context.Globals.Protocol)
+        {
+            // The VS Code extension asks with a masked input box; the key comes back on stdin only (P12 §3.3).
+            value = context.Get<IWizardPrompter>().AskSecret($"Khoá API cho {reference}:").Value?.Reveal()
+                    ?? throw new ArrowException(ErrorCodes.CliArgs, "Chưa nhập khoá.");
         }
         else if (context.Console.HasKeyboard)
         {

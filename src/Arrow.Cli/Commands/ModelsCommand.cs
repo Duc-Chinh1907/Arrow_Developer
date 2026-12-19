@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using Arrow.Business.UseCases;
+using Arrow.Cli.Rendering;
 using Arrow.Common.Errors;
 
 namespace Arrow.Cli.Commands;
@@ -34,7 +35,7 @@ internal static class ModelsCommand
     {
         var listing = context.Get<IModelsUseCase>().List(context.ProjectRoot);
         context.Renderer.Json(new { default_model = listing.DefaultModel, models = listing.Rows });
-        if (context.Renderer.Mode != Rendering.RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             if (listing.Rows.Count == 0)
             {
@@ -55,7 +56,7 @@ internal static class ModelsCommand
     {
         var result = await context.Get<IModelsUseCase>().TestAsync(name, context.ProjectRoot, ct).ConfigureAwait(false);
         context.Renderer.Json(new { result.Model, provider_host = result.ProviderHost, result.Content, model_id = result.ModelId, expected_prefix = result.ExpectedPrefix, prefix_matches = result.PrefixMatches, result.PromptTokens, result.CompletionTokens, result.Seconds, result.CostUsd });
-        if (context.Renderer.Mode != Rendering.RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             context.Renderer.Line($"Model {result.Model} ({result.ProviderHost})");
             new ModelWizard(context).Show(result);
@@ -67,7 +68,7 @@ internal static class ModelsCommand
 
     private static async Task<int> AddAsync(CommandContext context, CancellationToken ct)
     {
-        if (!context.Console.HasKeyboard || context.Renderer.Mode == Rendering.RenderMode.Json)
+        if (!context.CanPrompt)
         {
             throw new ArrowException(ErrorCodes.CliNoTty, "arrow models add cần bàn phím. Không có bàn phím thì dùng: arrow config set llm.providers.<tên> '<json>', arrow config set llm.models.<tên> '<json>' và arrow secrets set <tên> --stdin");
         }

@@ -45,7 +45,7 @@ internal static class PromptsCommand
     {
         var listing = context.Get<PromptsUseCase>().List(context.ProjectRoot);
         context.Renderer.Json(new { override_dir = listing.OverrideDir, origin = listing.Origin, prompts = listing.Prompts, warnings = listing.Warnings });
-        if (context.Renderer.Mode == RenderMode.Json)
+        if (context.Renderer.IsStructured())
         {
             return ExitCodes.Ok;
         }
@@ -70,7 +70,7 @@ internal static class PromptsCommand
     {
         var (info, text) = context.Get<PromptsUseCase>().Show(name, context.ProjectRoot);
         context.Renderer.Json(new { prompt = info, text });
-        if (context.Renderer.Mode != RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             context.Renderer.Line($"# {info.Id} ({(info.Custom ? "riêng" : "ARROW")}, {info.Version})");
             context.Renderer.Line(text.TrimEnd('\n'));

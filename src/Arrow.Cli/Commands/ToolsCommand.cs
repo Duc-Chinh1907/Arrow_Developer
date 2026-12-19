@@ -27,7 +27,7 @@ internal static class ToolsCommand
     {
         var rows = context.Get<IToolsUseCase>().List();
         context.Renderer.Json(new { tools = rows });
-        if (context.Renderer.Mode != RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             context.Renderer.Table(
                 ["Công cụ", "Nguồn", "Trạng thái"],

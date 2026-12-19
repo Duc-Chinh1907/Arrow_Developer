@@ -3,6 +3,7 @@ using System.CommandLine.Help;
 using System.CommandLine.Invocation;
 using Arrow.Business.UseCases;
 using Arrow.Cli.Commands;
+using Arrow.Cli.Protocol;
 using Arrow.Cli.Rendering;
 using Arrow.Cli.Repl;
 using Arrow.Common.Config;
@@ -23,6 +24,12 @@ public sealed record CommandContext(
 {
     /// <summary>The project of the current folder, used by the project layer of the configuration.</summary>
     public string ProjectRoot => Console.CurrentDirectory;
+
+    /// <summary>
+    /// True when the command may ask questions: a keyboard without <c>--json</c> (P08 §4.3), or the VS Code extension through
+    /// <c>--protocol</c> (P12 §3.3).
+    /// </summary>
+    public bool CanPrompt => Globals.Protocol || (Console.HasKeyboard && !Globals.Json);
 
     public T Get<T>() where T : notnull => Services.GetRequiredService<T>();
 }
@@ -81,6 +88,16 @@ public sealed class CliApp
     private readonly Option<bool> _yes = new("--yes", "-y") { Description = "Đồng ý mọi câu hỏi", Recursive = true };
     private readonly Option<string?> _home = new("--home") { Description = "Thư mục dữ liệu, thay cho ARROW_HOME", Recursive = true };
 
+    // Hidden: only the VS Code extension uses it (P12 §3).
+    private readonly Option<string?> _protocol = CreateProtocolOption();
+
+    private static Option<string?> CreateProtocolOption()
+    {
+        var option = new Option<string?>("--protocol") { Description = "Giao thức JSON Lines cho extension VS Code", Recursive = true, Hidden = true };
+        option.AcceptOnlyFromAmong(ProtocolChannel.Format);
+        return option;
+    }
+
     /// <param name="console">Streams and environment; tests pass their own.</param>
     /// <param name="compose">Builds the services; defaults to <see cref="CompositionRoot"/>.</param>
     public CliApp(CliConsole console, Func<CliConsole, GlobalOptions, IServiceProvider>? compose = null)
@@ -98,7 +115,9 @@ public sealed class CliApp
 
         if (parse.Action is ParseErrorAction)
         {
-            var renderer = new Renderer(RenderMode.Plain, _console.Out, _console.Error);
+            IRenderer renderer = args.Contains("--protocol")
+                ? new ProtocolRenderer(new ProtocolChannel(TextReader.Null, _console.Out))
+                : new Renderer(RenderMode.Plain, _console.Out, _console.Error);
             var catalog = ErrorCatalog.For(null);
             var help = string.Join(' ', [CommandName, .. CommandPath(parse.CommandResult), "--help"]);
             var detail = string.Join(" ", parse.Errors.Select(e => e.Message).Distinct(StringComparer.Ordinal));
@@ -116,7 +135,7 @@ public sealed class CliApp
         var root = new Command(CommandName, "ARROW: sinh unit test Java bằng LLM, xác minh trên build thật và sửa tự động.");
         root.Options.Add(new HelpOption());
         root.Options.Add(new VersionOption { Action = new PrintVersion() });
-        foreach (var option in new Option[] { _plain, _json, _verbose, _yes, _home })
+        foreach (var option in new Option[] { _plain, _json, _verbose, _yes, _home, _protocol })
         {
             root.Options.Add(option);
         }
@@ -135,7 +154,7 @@ public sealed class CliApp
 
         // "arrow" alone opens the interactive session (P08 §5); without a keyboard, with --json, or inside a session (a line of
         // options only), it shows the help.
-        root.SetAction((parse, ct) => _console.HasKeyboard && !parse.GetValue(_json) && _session is null
+        root.SetAction((parse, ct) => _console.HasKeyboard && !parse.GetValue(_json) && parse.GetValue(_protocol) is null && _session is null
             ? Execute(parse, ct, (context, token) => SessionAsync(context, token))
             : root.Parse(["--help"]).InvokeAsync(new InvocationConfiguration { Output = _console.Out, Error = _console.Error }, ct));
         return root;
@@ -176,16 +195,42 @@ public sealed class CliApp
     /// </summary>
     internal async Task<int> Execute(ParseResult parse, CancellationToken ct, Func<CommandContext, CancellationToken, Task<int>> body)
     {
-        var globals = new GlobalOptions(parse.GetValue(_plain), parse.GetValue(_json), parse.GetValue(_verbose), parse.GetValue(_yes), parse.GetValue(_home));
+        var globals = new GlobalOptions(parse.GetValue(_plain), parse.GetValue(_json), parse.GetValue(_verbose), parse.GetValue(_yes), parse.GetValue(_home),
+            parse.GetValue(_protocol) is not null);
         var services = _compose(_console, globals);
+        // {"t":"cancel"} on stdin cancels like Ctrl+C (P12 §3.4).
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        ct = cancel.Token;
         try
         {
             var log = services.GetRequiredService<IAppLog>();
             var (color, language) = UiSettings(services);
-            var renderer = new Renderer(
-                RenderModes.Select(globals.Plain, globals.Json, _console.IsOutputRedirected, _console.Environment.GetValueOrDefault("NO_COLOR"), color),
-                _console.Out,
-                _console.Error);
+            IRenderer renderer;
+            if (globals.Protocol)
+            {
+                var channel = services.GetRequiredService<ProtocolChannel>();
+                channel.Send("hello", new { protocol = ProtocolChannel.Version, version = Version, commit = Commit });
+                channel.OnCancel(() =>
+                {
+                    try
+                    {
+                        cancel.Cancel();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // The command has already ended.
+                    }
+                });
+                renderer = new ProtocolRenderer(channel);
+            }
+            else
+            {
+                renderer = new Renderer(
+                    RenderModes.Select(globals.Plain, globals.Json, _console.IsOutputRedirected, _console.Environment.GetValueOrDefault("NO_COLOR"), color),
+                    _console.Out,
+                    _console.Error);
+            }
+
             var context = new CommandContext(globals, _console, renderer, ErrorCatalog.For(language), log, services);
             log.Info("arrow " + string.Join(' ', parse.Tokens.Select(t => t.Value)));
             if (FakeLlmRules(_console.Environment) is { } fake)

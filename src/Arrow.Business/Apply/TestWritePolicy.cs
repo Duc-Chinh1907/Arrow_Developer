@@ -131,7 +131,10 @@ public sealed class TestWritePolicy(IProjectFileWriter writer, IVerifier verifie
 
         if (plan.Decided is null)
         {
-            Report(context, ArrowEventTypes.ApplyPlanned, m.Cut.Fqn, $"Sẽ ghi {plan.Path}", ("path", plan.Path));
+            // final and project_root let the VS Code extension show the test before the write question (P12 §3.2).
+            Report(context, ArrowEventTypes.ApplyPlanned, m.Cut.Fqn, $"Sẽ ghi {plan.Path}", ("path", plan.Path), ("test_fqn", plan.TestFqn),
+                ("final", System.IO.Path.Combine(context.Run.Run.Root, ProjectAnalyzer.TargetDir(m.Cut.Fqn), "block3", "final.java")),
+                ("project_root", root), ("renamed", plan.NameIndex != m.Paths.NameIndex), ("project_changed", plan.ProjectChanged));
         }
 
         return plan;

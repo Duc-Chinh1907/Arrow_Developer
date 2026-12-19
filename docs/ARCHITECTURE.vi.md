@@ -4,7 +4,7 @@
 >
 > **Bộ tài liệu:**
 > - tài liệu này: kiến trúc tổng quan;
-> - `specs/P00–P11`: spec chi tiết của từng phần, đọc độc lập được. Khi tài liệu này và P-spec khác nhau thì **P-spec là chuẩn**;
+> - `specs/P00–P12`: spec chi tiết của từng phần, đọc độc lập được. Khi tài liệu này và P-spec khác nhau thì **P-spec là chuẩn**;
 > - `reference/00–05`: spec của nhóm (ký hiệu `Rxx`), là nguồn gốc của thuật toán;
 > - `PLAN_CODE.vi.md`: kế hoạch code.
 >
@@ -52,9 +52,11 @@ ARROW Developer CLI là công cụ dòng lệnh cho lập trình viên Java. Ng�
 - Người dùng tự chọn nhà cung cấp LLM và dùng API key của mình, hoặc Ollama chạy trên máy.
 - Chạy trên Windows, Linux và macOS.
 
+**Thêm sau v1:** extension VS Code (quyết định 19/12/2026, P12). Nó là lớp vỏ gọi `arrow … --protocol jsonl`, không làm lại việc của 4 khối.
+
 **Ngoài phạm vi v1:**
 - Kotlin, Scala.
-- Extension cho IDE, giao diện web.
+- Extension cho IDE khác VS Code, giao diện web.
 - Gợi ý class nên viết test (`arrow suggest`): để giai đoạn sau.
 - Sửa code production hay file build của người dùng. Hệ thống **chỉ tạo file test**.
 

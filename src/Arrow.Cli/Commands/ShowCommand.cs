@@ -33,7 +33,7 @@ internal static class ShowCommand
     {
         var history = context.Get<IShowRunUseCase>().History(Math.Max(1, limit));
         context.Renderer.Json(new { runs = history.Entries, skipped_lines = history.SkippedLines });
-        if (context.Renderer.Mode == RenderMode.Json)
+        if (context.Renderer.IsStructured())
         {
             return ExitCodes.Ok;
         }
@@ -64,7 +64,7 @@ internal static class ShowCommand
     {
         var view = context.Get<IShowRunUseCase>().Show(run);
         context.Renderer.Json(new { run = view.Run, run_dir = view.Dir, targets = view.Targets.Select(t => new { cut_fqn = t.Target.CutFqn, state = t.Target.State, result = t.Result }) });
-        if (context.Renderer.Mode == RenderMode.Json)
+        if (context.Renderer.IsStructured())
         {
             return ExitCodes.Ok;
         }
@@ -105,7 +105,7 @@ internal static class ShowCommand
     {
         var view = context.Get<IShowRunUseCase>().ShowTarget(run, cls);
         context.Renderer.Json(view);
-        if (context.Renderer.Mode == RenderMode.Json)
+        if (context.Renderer.IsStructured())
         {
             return ExitCodes.Ok;
         }

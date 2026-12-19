@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Text.Json.Nodes;
 using Arrow.Business.UseCases;
+using Arrow.Cli.Rendering;
 using Arrow.Common.Config;
 using Arrow.Common.Json;
 
@@ -54,7 +55,7 @@ internal static class ConfigCommand
             entries = entries.Select(e => new { key = e.Key, value = JsonNode.Parse(e.ValueJson), origin = e.Origin }),
             issues = listing.Issues,
         });
-        if (context.Renderer.Mode != Rendering.RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             IReadOnlyList<string> headers = withOrigin ? ["Khoá", "Giá trị", "Nguồn"] : ["Khoá", "Giá trị"];
             context.Renderer.Table(headers, entries.Select(e => Row(e, withOrigin)).ToList());
@@ -71,7 +72,7 @@ internal static class ConfigCommand
     {
         var entries = context.Get<ConfigUseCase>().Get(context.ProjectRoot, key);
         context.Renderer.Json(new { entries = entries.Select(e => new { key = e.Key, value = JsonNode.Parse(e.ValueJson), origin = e.Origin }) });
-        if (context.Renderer.Mode != Rendering.RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             if (entries is [var single] && single.Key == key)
             {

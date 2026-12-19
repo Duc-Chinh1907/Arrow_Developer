@@ -6,6 +6,8 @@
 
 ### Thêm
 
+- Giao thức JSON Lines cho extension VS Code: tuỳ chọn ẩn `--protocol jsonl` làm mọi lệnh in event, dòng chữ, bảng, câu hỏi và kết quả thành dòng JSON trên stdout, rồi đọc câu trả lời và lệnh huỷ từ stdin. `arrow setup`, `arrow models add` và `arrow secrets set` chạy được qua giao thức. Không có tuỳ chọn này thì CLI chạy như trước.
+
 - `arrow gen --coverage <tiêu chí,…>` yêu cầu model nhắm tới các tiêu chí phủ đã chọn: `statement`, `branch`, `condition`, `multiple` (đa điều kiện), `mcdc`, `path`, `loop`, `ep` (phân vùng tương đương), `bva` (giá trị biên), hoặc `all`. Mỗi tiêu chí là một khối trong `Prompts/coverage/`, nối sau prompt sinh; vòng sửa được dặn giữ các test phục vụ tiêu chí. Mặc định không yêu cầu, prompt giữ nguyên. ARROW chỉ đo được phủ câu lệnh và nhánh; các tiêu chí khác cần tự kiểm.
 - Nhóm lệnh `arrow prompts` để dùng **prompt riêng**: `list`, `show`, `export <thư mục>`, `set <tên> <file.md>`, `reset [<tên>]`. Prompt riêng không cần phần đầu `---`. Thiếu placeholder bắt buộc (ví dụ `{{cut_source}}`) hoặc gõ sai tên thì bị từ chối trước khi gọi model; bỏ placeholder khác thì chỉ cảnh báo. `arrow gen` cảnh báo khi dùng prompt riêng, `run.json` và `arrow show` ghi lại.
 

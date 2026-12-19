@@ -4,6 +4,7 @@ using Arrow.Business.Environment;
 using Arrow.Business.Llm;
 using Arrow.Business.UseCases;
 using Arrow.Cli.Prompts;
+using Arrow.Cli.Protocol;
 using Arrow.Common.Logging;
 using Arrow.DataAccess.Apply;
 using Arrow.DataAccess.Config;
@@ -19,7 +20,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Arrow.Cli;
 
 /// <summary>Options shared by every command (P08 §2.1).</summary>
-public sealed record GlobalOptions(bool Plain, bool Json, bool Verbose, bool Yes, string? Home);
+/// <param name="Plain"><c>--plain</c>.</param>
+/// <param name="Json"><c>--json</c>.</param>
+/// <param name="Verbose"><c>--verbose</c>.</param>
+/// <param name="Yes"><c>--yes</c>.</param>
+/// <param name="Home"><c>--home</c>.</param>
+/// <param name="Protocol"><c>--protocol jsonl</c> (P12 §3): JSON Lines on stdin and stdout, for the VS Code extension.</param>
+public sealed record GlobalOptions(bool Plain, bool Json, bool Verbose, bool Yes, string? Home, bool Protocol = false);
 
 /// <summary>
 /// Registers the DataAccess and Business implementations for dependency injection (P08 §9).
@@ -50,7 +57,19 @@ internal static class CompositionRoot
         services.AddSingleton(sp => new ToolDiscovery(sp.GetRequiredService<IProcessRunner>(), getEnvironment, userProfile));
         services.AddSingleton<IAnalyzerHostFactory>(sp => new AnalyzerHostFactory(
             home, sp.GetRequiredService<IProcessRunner>(), sp.GetRequiredService<IRunStore>(), getEnvironment, userProfile, sp.GetRequiredService<IAppLog>()));
-        services.AddSingleton<IConfirmation>(_ => globals.Yes || globals.Json || !console.HasKeyboard ? new NoConfirmation(globals.Yes) : new SpectrePrompter());
+        if (globals.Protocol)
+        {
+            // The extension answers the questions (P12 §3.3); --yes still answers them all without asking.
+            services.AddSingleton(_ => new ProtocolChannel(console.In, console.Out));
+            services.AddSingleton<IConfirmation>(sp => globals.Yes ? new NoConfirmation(true) : new ProtocolConfirmation(sp.GetRequiredService<ProtocolChannel>()));
+            services.AddSingleton<IWizardPrompter>(sp => new ProtocolWizardPrompter(sp.GetRequiredService<ProtocolChannel>()));
+        }
+        else
+        {
+            services.AddSingleton<IConfirmation>(_ => globals.Yes || globals.Json || !console.HasKeyboard ? new NoConfirmation(globals.Yes) : new SpectrePrompter());
+            services.AddSingleton<IWizardPrompter, SpectreWizardPrompter>();
+        }
+
         services.AddSingleton<IInspectUseCase>(sp => new InspectUseCase(
             sp.GetRequiredService<IConfigStore>(), home, sp.GetRequiredService<ToolDiscovery>(), sp.GetRequiredService<IRunStore>(),
             sp.GetRequiredService<IAnalyzerHostFactory>(), CliApp.Version));
@@ -70,7 +89,6 @@ internal static class CompositionRoot
             sp.GetRequiredService<IConfigStore>(), sp.GetRequiredService<ISecretStore>(), sp.GetRequiredService<ILlmClientFactory>(), sp.GetRequiredService<OllamaClient>()));
         services.AddSingleton<IModelsUseCase>(sp => sp.GetRequiredService<ModelsUseCase>());
         services.AddSingleton<IModelDiagnostics>(sp => sp.GetRequiredService<ModelsUseCase>());
-        services.AddSingleton<IWizardPrompter, SpectreWizardPrompter>();
         services.AddSingleton<IDoctorUseCase>(sp => new DoctorUseCase(
             sp.GetRequiredService<IConfigStore>(), home, sp.GetRequiredService<ToolDiscovery>(), sp.GetRequiredService<IProcessRunner>(), new JavaHelperProbe(home),
             models: sp.GetRequiredService<IModelDiagnostics>(), measuringTools: sp.GetRequiredService<IToolStore>()));
