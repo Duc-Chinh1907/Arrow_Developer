@@ -20,7 +20,7 @@ ARROW sinh unit test cho class Java bằng mô hình ngôn ngữ lớn (LLM), r�
 - JDK (8, 11, 17 hoặc 21, tuỳ project) và Maven hoặc Gradle.
 - Một model LLM và khoá API của nhà cung cấp (không cần khoá nếu dùng Ollama).
 
-Extension đã có sẵn chương trình `arrow` bên trong, không cần cài .NET.
+Extension đã có sẵn chương trình `arrow` bên trong, không cần cài .NET. Trên Linux, `arrow` cần thư viện ICU (`libicu`); máy cài VS Code thường đã có sẵn.
 
 ## Bắt đầu
 

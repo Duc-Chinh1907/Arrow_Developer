@@ -19,6 +19,19 @@ Góp ý từ phép thử, đã sửa trong 0.1.0:
 - `doctor` ghi JDK còn thiếu là "chỉ cần cho project Java 8", trong khi JDK 17 vẫn build được project Java 8: nay là "nên có cho project Java 8; thiếu thì ARROW thử JDK khác".
 - Chữ tiếng Việt chỉ hiện đúng trong `cmd` sau `chcp 65001`; Windows Terminal và PowerShell 7 hiện đúng sẵn.
 
+## Extension VS Code trên máy sạch (19/12/2026)
+
+**Bản thử:** `.vsix` đóng từ `main` `3a3867b` (chưa có tag; `arrow --version` còn in `0.3.0`), model giả `tests/scenarios/valid-at-c0`. Kịch bản (giống nhau trên hai máy): cài `.vsix` bằng `code --install-extension`, chạy bộ test integration của extension (P12 §7) trên thư mục đã cài, chỉ dùng `bin/arrow` đi kèm, rồi `mvn test` trong project. Bộ kit ở `D:\arrow-sandbox\windows` (`arrow-test.wsb`) và `D:\arrow-sandbox\linux` (Dockerfile, `runner.js`), ngoài repo.
+
+| Máy | Kết quả |
+|---|---|
+| Windows Sandbox (Windows 11 24H2), chỉ có JDK 17.0.20, Maven 3.9.16, VS Code 1.151.1 | cài được; `doctor` thấy JDK 17, Maven, java-helper; 4/4 test (sinh `PriceCalculator`, xem diff, ghi `PriceCalculator_ArrowTest.java`: 84 s); `mvn test` pass |
+| Ubuntu 24.04 trong Docker, chỉ có OpenJDK 17.0.21, Maven 3.8.7, VS Code 1.151.1 | cài được; `bin/arrow` mất quyền chạy khi cài (`644`), extension tự đặt `755`; 4/4 test (66 s); `mvn test` pass |
+
+Phát hiện, đã sửa:
+- Ubuntu tối giản không có `libicu`: `arrow` dừng ngay ("Couldn't find a valid ICU package"). Máy cài VS Code thường có sẵn (thư viện của VS Code kéo theo). README và `troubleshooting.md` nay ghi cách cài.
+- `models test` và `doctor` gợi ý `arrow gen --resume {run_id}` cho lỗi gọi model: nay có gợi ý riêng khi không có run (`hint_without_run` trong `ErrorCatalog`).
+
 ## Chưa làm
 
 - Máy sạch Ubuntu 24.04 (P11 §9): để sau 0.1.0. Bản linux-x64 và osx-arm64 đã chạy `--version` trên runner của chính hệ điều hành đó trong `release.yml`.

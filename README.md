@@ -35,6 +35,7 @@ Kiểm tra: `arrow --version`.
 - **JDK** đúng phiên bản project khai báo (8, 11, 17 hoặc 21), và **một JDK 17 trở lên** cho java-helper (thành phần đọc mã Java của ARROW). ARROW tự tìm JDK qua `JAVA_HOME`, `JAVA_HOME_<n>_X64`, `PATH` và các thư mục cài đặt thường gặp.
 - **Maven hoặc Gradle** trên máy, hoặc project có wrapper (`mvnw`, `gradlew`).
 - **git**, chỉ khi dùng `--repo`.
+- **Trên Linux: thư viện ICU** (`libicu`). Máy có giao diện thường đã có; bản tối giản, container hay server có thể phải cài (`sudo apt install libicu-dev` trên Debian/Ubuntu). Thiếu nó thì `arrow` dừng ngay với "Couldn't find a valid ICU package".
 - **Một nhà cung cấp LLM:** OpenAI, OpenRouter, Anthropic, một dịch vụ tương thích OpenAI, hoặc Ollama chạy trên máy.
 
 `arrow doctor` kiểm tra tất cả những thứ trên.

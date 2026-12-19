@@ -5,7 +5,13 @@ using Arrow.Common.Json;
 namespace Arrow.Common.Errors;
 
 /// <summary>Message and hint of one error code, as stored in the catalog.</summary>
-public sealed record ErrorEntry(string Message, string? Hint);
+/// <param name="Message">The cause.</param>
+/// <param name="Hint">How to fix it.</param>
+/// <param name="HintWithoutRun">
+/// The hint outside a run, for a <paramref name="Hint"/> that sends the user to <c>arrow gen --resume {run_id}</c>: the same
+/// error from <c>arrow models test</c>, <c>doctor</c> or <c>setup</c> has no run to resume (clean-machine check, 19/12/2026).
+/// </param>
+public sealed record ErrorEntry(string Message, string? Hint, string? HintWithoutRun = null);
 
 /// <summary>
 /// Explanation and fix hint for every error code (P00 §6), in the UI language (<c>ui.language</c>, P09 §3).
@@ -82,7 +88,13 @@ public sealed partial class ErrorCatalog
         }
 
         var message = detail ?? (entry is null ? code : Fill(entry.Message, args));
-        var hint = entry?.Hint is null ? null : Fill(entry.Hint, args);
+        var hintText = entry?.Hint;
+        if (entry?.HintWithoutRun is { } outside && Placeholders(hintText).Contains("run_id") && args?.ContainsKey("run_id") != true)
+        {
+            hintText = outside;
+        }
+
+        var hint = hintText is null ? null : Fill(hintText, args);
         return new ErrorInfo(code, message, hint, log);
     }
 

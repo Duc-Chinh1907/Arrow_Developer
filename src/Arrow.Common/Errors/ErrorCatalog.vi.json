@@ -77,11 +77,13 @@
   },
   "B2_LLM_UNAVAILABLE": {
     "message": "Không gọi được model: mạng hoặc provider đang lỗi.",
-    "hint": "Chạy lại sau bằng \"arrow gen --resume {run_id}\"."
+    "hint": "Chạy lại sau bằng \"arrow gen --resume {run_id}\".",
+    "hint_without_run": "Kiểm tra mạng và base_url của nhà cung cấp, rồi thử lại bằng \"arrow models test\"."
   },
   "B2_LLM_CONFIG": {
     "message": "Cấu hình model không dùng được (khoá, tài khoản, base_url, model_id hoặc tham số).",
-    "hint": "Kiểm tra cấu hình bằng \"arrow models test\", rồi chạy tiếp bằng \"arrow gen --resume {run_id}\"."
+    "hint": "Kiểm tra cấu hình bằng \"arrow models test\", rồi chạy tiếp bằng \"arrow gen --resume {run_id}\".",
+    "hint_without_run": "Kiểm tra khoá (\"arrow secrets list\"), base_url và model_id (\"arrow models\"), rồi thử lại bằng \"arrow models test\"."
   },
   "B2_WRONG_MODEL": {
     "message": "Endpoint trả về model khác: {actual} thay vì {expected}.",
