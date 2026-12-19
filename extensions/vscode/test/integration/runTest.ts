@@ -14,7 +14,12 @@ async function main(): Promise<void> {
     .map((c) => path.join(repo, "src/Arrow.Cli/bin", c, "net10.0/Arrow.Cli.dll"))
     .filter((p) => fs.existsSync(p))
     .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
-  if (!dll) {
+  // ARROW_TEST_BUNDLED=1: the single file in bin/, as in an installed .vsix (P12 §6), without arrow.path.
+  const bundled = process.env["ARROW_TEST_BUNDLED"] === "1" ? path.join(extensionDevelopmentPath, "bin", process.platform === "win32" ? "arrow.exe" : "arrow") : undefined;
+  if (bundled && !fs.existsSync(bundled)) {
+    throw new Error("No " + bundled);
+  }
+  if (!dll && !bundled) {
     throw new Error("Build the solution first: dotnet build ARROW.slnx");
   }
 
@@ -23,10 +28,11 @@ async function main(): Promise<void> {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "arrow-ext-home-"));
   fs.cpSync(path.join(repo, "tests/fixtures/maven-verify-junit4"), workspace, { recursive: true });
   fs.mkdirSync(path.join(workspace, ".vscode"), { recursive: true });
-  fs.writeFileSync(path.join(workspace, ".vscode/settings.json"), JSON.stringify({ "arrow.path": dll, "arrow.home": home, "arrow.gen.noMetrics": true }, null, 2));
+  fs.writeFileSync(path.join(workspace, ".vscode/settings.json"), JSON.stringify({ ...(bundled ? {} : { "arrow.path": dll }), "arrow.home": home, "arrow.gen.noMetrics": true }, null, 2));
 
   // A model that only the fake client answers (P11 §3), with the scenario where c0 is VALID.
-  const arrow = (...args: string[]) => execFileSync("dotnet", [dll, ...args, "--home", home], { stdio: "pipe" });
+  const arrow = (...args: string[]) =>
+    bundled ? execFileSync(bundled, [...args, "--home", home], { stdio: "pipe" }) : execFileSync("dotnet", [dll as string, ...args, "--home", home], { stdio: "pipe" });
   arrow("config", "set", "llm.providers.local", '{"kind":"openai-compatible","base_url":"http://localhost:9/v1","secret_ref":null}');
   arrow("config", "set", "llm.models.fake", '{"provider":"local","model_id":"fake-model"}');
   arrow("models", "default", "fake");

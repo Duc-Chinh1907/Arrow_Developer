@@ -11,6 +11,8 @@
   - tiến độ theo từng khối và từng vòng sửa trong sidebar; xem trước diff rồi mới ghi;
   - lịch sử và chạy tiếp;
   - thiết lập, model, khoá API, cấu hình, kiểm tra môi trường, công cụ đo, prompt riêng.
+
+  Mỗi bản phát hành có một `.vsix` cho từng nền tảng (Windows x64, Linux x64, macOS Apple Silicon), đã kèm sẵn `arrow`, đính vào GitHub Release; bản chính thức có trên VS Code Marketplace.
 - Giao thức JSON Lines cho extension VS Code: tuỳ chọn ẩn `--protocol jsonl` làm mọi lệnh in event, dòng chữ, bảng, câu hỏi và kết quả thành dòng JSON trên stdout, rồi đọc câu trả lời và lệnh huỷ từ stdin. `arrow setup`, `arrow models add` và `arrow secrets set` chạy được qua giao thức. Không có tuỳ chọn này thì CLI chạy như trước.
 
 - `arrow gen --coverage <tiêu chí,…>` yêu cầu model nhắm tới các tiêu chí phủ đã chọn: `statement`, `branch`, `condition`, `multiple` (đa điều kiện), `mcdc`, `path`, `loop`, `ep` (phân vùng tương đương), `bva` (giá trị biên), hoặc `all`. Mỗi tiêu chí là một khối trong `Prompts/coverage/`, nối sau prompt sinh; vòng sửa được dặn giữ các test phục vụ tiêu chí. Mặc định không yêu cầu, prompt giữ nguyên. ARROW chỉ đo được phủ câu lệnh và nhánh; các tiêu chí khác cần tự kiểm.
