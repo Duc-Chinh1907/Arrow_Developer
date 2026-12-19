@@ -247,4 +247,9 @@ It is the product version of the team's research framework. There is **no resear
   - Tests: `npx vitest run`; `npm run build && npm run compile:integration && npm run test:integration`, which downloads VS Code into `.vscode-test/` and needs a built solution.
     - Tests pick the **newest** `Arrow.Cli.dll` (Debug or Release): an old Release build without `--protocol` failed them.
     - CI runs both on Ubuntu inside `build-test`, the integration test under `xvfb-run`.
-  - F5 in `extensions/vscode` (`.vscode/launch.json`): set `arrow.path` to the Debug `Arrow.Cli.dll` until `bin/` holds the single file (PR `ide/release`).
+  - F5 in `extensions/vscode` (`.vscode/launch.json`): set `arrow.path` to the Debug `Arrow.Cli.dll`, or copy a published single file into `extensions/vscode/bin/` (gitignored).
+- VS Code extension, PR `ide/release` (19/12/2026), P12 §6:
+  - `release.yml` `package` job: per rid, copies the single file into `extensions/vscode/bin/`, sets the vsix version to `<Version>` without suffix (`--pre-release` when there is one), `vsce package --target win32-x64|linux-x64|darwin-arm64` → `dist/arrow-vscode-<Version>-<target>.vsix`, checks the vsix holds `extension/bin/arrow[.exe]`.
+  - Job `marketplace` (versions without suffix only) runs `vsce publish --packagePath` on the 3 files with the secret `VSCE_PAT`; it fails if the secret is missing.
+  - `core.ts` sets the exec bit of `bin/arrow` on Linux/macOS. `ARROW_TEST_BUNDLED=1 npm run test:integration` tests the bundled single file instead of `arrow.path`.
+  - Still Chính's: a Marketplace publisher (replace the placeholder `arrow-dev` in `package.json`), an Azure DevOps PAT (Marketplace › Manage), `gh secret set VSCE_PAT`.

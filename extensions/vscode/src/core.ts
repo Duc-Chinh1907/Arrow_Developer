@@ -46,7 +46,18 @@ export class Arrow {
       return binaryFromPath(configured);
     }
     const bundled = bundledBinary(this.context.extensionPath);
-    return { command: fs.existsSync(bundled) ? bundled : "arrow", prefix: [] };
+    if (!fs.existsSync(bundled)) {
+      return { command: "arrow", prefix: [] };
+    }
+    if (process.platform !== "win32") {
+      // An installed .vsix may lose the executable bit of bin/arrow.
+      try {
+        fs.accessSync(bundled, fs.constants.X_OK);
+      } catch {
+        fs.chmodSync(bundled, 0o755);
+      }
+    }
+    return { command: bundled, prefix: [] };
   }
 
   /** A read-only document with `text`; the name is shown in the tab. */

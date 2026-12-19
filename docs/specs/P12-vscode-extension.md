@@ -129,8 +129,10 @@ Extension trả lời bằng một dòng trên stdin: `{"t":"answer","id":<id>,"
   | `linux-x64` | `linux-x64` |
   | `osx-arm64` | `darwin-arm64` |
 
+- Phiên bản của `.vsix` là `<Version>` bỏ hậu tố (Marketplace chỉ nhận `x.y.z`); bản có hậu tố (`-rc.<n>`) được đóng với `--pre-release`. Tên file giữ đủ phiên bản: `arrow-vscode-<Version>-<target>.vsix`. Bước đóng gói kiểm tra `.vsix` có `extension/bin/arrow[.exe]`.
 - Mọi `.vsix` được đính vào GitHub Release.
-- Bản không có hậu tố được đưa lên VS Code Marketplace bằng `vsce publish` với secret `VSCE_PAT`. Bản `-rc` chỉ có trên GitHub.
+- Bản không có hậu tố được đưa lên VS Code Marketplace bằng job `marketplace` (`vsce publish --packagePath`, cả 3 file) với secret `VSCE_PAT`; thiếu secret thì job lỗi, GitHub Release vẫn có. Bản `-rc` chỉ có trên GitHub.
+- Trên Linux và macOS, extension đặt quyền chạy cho `bin/arrow` nếu thiếu (VS Code không giữ quyền của file trong `.vsix`).
 - Extension trên Marketplace là công khai. Người dùng vẫn cần JDK và Maven/Gradle trên máy; README hướng dẫn chạy `ARROW: Thiết lập` rồi `ARROW: Kiểm tra môi trường`.
 
 ## 7. Kiểm thử
@@ -155,7 +157,7 @@ Extension trả lời bằng một dòng trên stdin: `{"t":"answer","id":<id>,"
 - `unit/client.test.ts` (vitest):
   - `ArrowClient` với một `arrow` giả viết bằng Node: trả lời câu hỏi theo thứ tự, huỷ, giữ dòng lỗi, từ chối CLI cũ hoặc khác MAJOR;
   - với CLI thật (bản build mới nhất), nếu đã build: đọc kết quả, và lưu khoá qua câu hỏi `secret`.
-- `integration/` (`@vscode/test-electron`, chạy trên CI Ubuntu dưới `xvfb`): VS Code thật mở bản sao `maven-verify-junit4` với model giả.
+- `integration/` (`@vscode/test-electron`, chạy trên CI Ubuntu dưới `xvfb`): VS Code thật mở bản sao `maven-verify-junit4` với model giả. Với `ARROW_TEST_BUNDLED=1` test dùng bản single-file trong `bin/` thay cho `arrow.path`, như khi cài `.vsix`.
   - Extension được kích hoạt và có đủ lệnh; CodeLens hiện trên class; `config.open` đọc được cấu hình qua CLI.
   - `arrow.genFile` chạy hết: có diff xem trước, câu hỏi ghi nhận "Có", và file `_ArrowTest` được ghi.
   - Hộp thoại được thay bằng `ArrowApi.setAskHandler`, giá trị mà `activate` trả về, chỉ để test dùng.

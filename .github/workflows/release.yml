@@ -1,5 +1,6 @@
 # Release of P11 §5.3: on a tag v*, run the whole CI, package (P11 §7) and create a GitHub Release.
-# Releases are on GitHub only, not on NuGet.org (Chính, 15/11/2026).
+# Releases are on GitHub only, not on NuGet.org (Chính, 15/11/2026). The VS Code extension (P12 §6) is attached to the release
+# as one .vsix per platform, and a version without a suffix also goes to the VS Code Marketplace (Chính, 19/12/2026).
 name: release
 
 on:
@@ -43,9 +44,9 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { os: windows-latest, rid: win-x64, exe: arrow.exe, archive: zip }
-          - { os: ubuntu-latest, rid: linux-x64, exe: arrow, archive: tar.gz }
-          - { os: macos-latest, rid: osx-arm64, exe: arrow, archive: tar.gz }
+          - { os: windows-latest, rid: win-x64, exe: arrow.exe, archive: zip, vscode: win32-x64 }
+          - { os: ubuntu-latest, rid: linux-x64, exe: arrow, archive: tar.gz, vscode: linux-x64 }
+          - { os: macos-latest, rid: osx-arm64, exe: arrow, archive: tar.gz, vscode: darwin-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -100,6 +101,23 @@ jobs:
             tar -czf "../../dist/$name.tar.gz" ${{ matrix.exe }} LICENSE README.md
           fi
 
+      # P12 §6: the extension with the single file in bin/, for this platform only. The Marketplace takes MAJOR.MINOR.PATCH
+      # only, so a version with a suffix (0.4.0-rc.1) is packaged as a pre-release of its base version; its file name keeps the
+      # whole version, and it stays on GitHub. Node comes with the runner; vscode:prepublish bundles dist/extension.js.
+      - name: VS Code extension (.vsix)
+        shell: bash
+        working-directory: extensions/vscode
+        run: |
+          mkdir -p bin
+          cp "../../publish/${{ matrix.rid }}/${{ matrix.exe }}" bin/
+          chmod +x "bin/${{ matrix.exe }}"
+          npm ci --no-audit --no-fund
+          base="${VERSION%%-*}"
+          npm version "$base" --no-git-tag-version --allow-same-version
+          pre=""; [ "$base" != "$VERSION" ] && pre="--pre-release"
+          npx vsce package --no-dependencies --target ${{ matrix.vscode }} $pre -o "../../dist/arrow-vscode-$VERSION-${{ matrix.vscode }}.vsix"
+          unzip -l "../../dist/arrow-vscode-$VERSION-${{ matrix.vscode }}.vsix" | grep -q "extension/bin/${{ matrix.exe }}"
+
       - name: dotnet tool package
         if: matrix.rid == 'linux-x64'
         run: dotnet pack src/Arrow.Cli -c Release -o dist
@@ -144,3 +162,26 @@ jobs:
         run: |
           pre=""; case "$VERSION" in *-*) pre="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" dist/* --title "ARROW Developer CLI $VERSION" --notes-file notes.md --verify-tag $pre
+
+  # P12 §6: the .vsix of every platform to the VS Code Marketplace, after the GitHub Release. Only for a version without a
+  # suffix; needs the secret VSCE_PAT (Azure DevOps token, scope Marketplace > Manage) of the publisher in package.json.
+  marketplace:
+    needs: [version, release]
+    if: ${{ !contains(needs.version.outputs.version, '-') }}
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish to the VS Code Marketplace
+        shell: bash
+        run: |
+          if [ -z "$VSCE_PAT" ]; then echo "::error::the secret VSCE_PAT is not set; the .vsix files are on the GitHub Release"; exit 1; fi
+          ls dist/arrow-vscode-$VERSION-*.vsix
+          npx --yes @vscode/vsce@3 publish --packagePath dist/arrow-vscode-$VERSION-*.vsix

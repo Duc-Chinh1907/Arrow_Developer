@@ -181,6 +181,7 @@ Chạy lại toàn bộ `ci.yml`, sau đó đóng gói (Mục 7) và tạo GitHu
 |---|---|---|
 | `dotnet tool` | `dotnet pack src/Arrow.Cli -c Release` với `PackAsTool=true`, `ToolCommandName=arrow`, `PackageId=<chốt tên>` | Cần .NET 10 runtime trên máy. Cài bằng `dotnet tool install -g <PackageId>` |
 | Chạy độc lập | `dotnet publish src/Arrow.Cli -c Release -r <rid> --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` | `rid`: `win-x64`, `linux-x64`, `osx-arm64`. Đóng thành `arrow-<ver>-<rid>.zip` hoặc `.tar.gz` |
+| Extension VS Code (thêm 19/12/2026, P12 §6) | Bản chạy độc lập chép vào `extensions/vscode/bin/`, rồi `vsce package --target <đích>` | `arrow-vscode-<ver>-<đích>.vsix`, đích `win32-x64`, `linux-x64`, `darwin-arm64`. Bản không hậu tố lên VS Code Marketplace (secret `VSCE_PAT`); bản có hậu tố là pre-release, chỉ có trên GitHub |
 
 - **Không bật** `PublishTrimmed` hay `PublishAot`, vì System.Text.Json reflection và Spectre.Console không hỗ trợ đầy đủ.
 - **Tài nguyên nhúng** (`EmbeddedResource` của `Arrow.Business` và `Arrow.DataAccess`):
