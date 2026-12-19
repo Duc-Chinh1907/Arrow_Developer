@@ -2,9 +2,9 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
-## [0.4.0-rc.1] - 2026-12-19
+## [0.4.0-rc.2] - 2026-12-19
 
-Bản chạy thử của 0.4.0, để kiểm bước đóng `.vsix` của `release.yml`. Extension VS Code có trên GitHub Release (một `.vsix` cho mỗi nền tảng, cài bằng *Extensions › … › Install from VSIX…*), chưa lên Marketplace.
+Bản chạy thử thứ hai của 0.4.0: sửa bước kiểm `.vsix` của `release.yml` trên Windows (Git Bash của runner không có `unzip`). Extension VS Code có trên GitHub Release (một `.vsix` cho mỗi nền tảng, cài bằng *Extensions › … › Install from VSIX…*), chưa lên Marketplace.
 
 ### Thêm
 
@@ -25,6 +25,10 @@ Bản chạy thử của 0.4.0, để kiểm bước đóng `.vsix` của `relea
 - Lỗi gọi model trong `arrow models test`, `arrow doctor` và `arrow setup` không còn gợi ý `arrow gen --resume {run_id}` (không có run nào để chạy tiếp); nay gợi ý kiểm tra mạng, khoá, `base_url`, `model_id` rồi chạy lại `arrow models test`.
 - README và trang xử lý sự cố ghi rõ: trên Linux `arrow` cần thư viện ICU (`libicu`); bản Linux tối giản thiếu nó thì `arrow` dừng ngay khi chạy.
 - Class không khai báo `package` không còn bị báo `B4_JACOCO_FAILED`; JaCoCo đo được như class khác.
+
+## [0.4.0-rc.1] - 2026-12-19 (không phát hành)
+
+Bản chạy thử của 0.4.0, để kiểm bước đóng `.vsix` của `release.yml`; dừng ở bước kiểm `.vsix` trên Windows. Nội dung như mục 0.4.0-rc.2 bên trên.
 
 ## [0.3.0] - 2026-12-11
 
