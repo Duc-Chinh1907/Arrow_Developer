@@ -3,8 +3,17 @@
   "displayName": "ARROW: Java Unit Test bằng LLM",
   "description": "Sinh unit test Java bằng LLM, xác minh trên build thật (Maven/Gradle), tự sửa và đo coverage, mutation, test smell.",
   "version": "0.4.0",
-  "publisher": "arrow-dev",
+  "publisher": "arrow-team",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Duc-Chinh1907/Arrow_Developer.git",
+    "directory": "extensions/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/Duc-Chinh1907/Arrow_Developer/issues"
+  },
+  "homepage": "https://github.com/Duc-Chinh1907/Arrow_Developer/tree/main/extensions/vscode#readme",
   "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.95.0"

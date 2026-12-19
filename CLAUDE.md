@@ -7,7 +7,7 @@ This file provides guidance to Claude Code when working in this repository.
 - Chính (GitHub `Duc-Chinh1907`) owns this project and **codes it alone**. Other members of team SET490_G2 only review the docs, watch the milestone demos and may help run the GĐ7 validation.
 - Reply in **Vietnamese**, addressing the user as "anh" and referring to yourself as "em".
 - Code, identifiers and commit messages are in English. User-facing CLI messages are in Vietnamese (`ui.language = vi`).
-- Push to GitHub, create releases or publish packages **only when Chính asks**. The repo `Duc-Chinh1907/Arrow_Developer` is **private** now (it was public; release downloads need access), but still never commit secrets, `runs/`, `work/`, `docs.zip` or machine-specific config.
+- Push to GitHub, create releases or publish packages **only when Chính asks**. The repo `Duc-Chinh1907/Arrow_Developer` is **public** (checked 19/12/2026; it was private for a while), so never commit secrets, `runs/`, `work/`, `docs.zip` or machine-specific config.
 
 ## What this is
 
@@ -79,7 +79,7 @@ It is the product version of the team's research framework. There is **no resear
 - Decided 19/12/2026 (Chính), reopening "IDE extension out of scope": a **VS Code extension** for end users, on the VS Code Marketplace, done by 23/12/2026 (defence 24/12). Spec P12; plan in PRs `ide/protocol`, `ide/extension`, `ide/release`.
   - The extension is a thin TypeScript shell in `extensions/vscode/` that runs the bundled single-file `arrow` with the hidden global option `--protocol jsonl` (P12 §3); it never repeats the work of the blocks.
   - It covers every end-user command and option, **not** `--c0*`, `repair.mechanism` or `prompts.strategy`.
-  - One platform-specific `.vsix` per rid (`win32-x64`, `linux-x64`, `darwin-arm64`), attached to the GitHub Release; versions without a suffix go to the Marketplace with the secret `VSCE_PAT`. The listing is public although the repo is private.
+  - One platform-specific `.vsix` per rid (`win32-x64`, `linux-x64`, `darwin-arm64`), attached to the GitHub Release; versions without a suffix go to the Marketplace with the secret `VSCE_PAT`. The listing is public, like the repo; publisher `arrow-team` (Chính, 19/12/2026), extension id `arrow-team.arrow-vscode`.
 - Nothing is open for the team review any more.
 
 ## Secrets
@@ -241,7 +241,7 @@ It is the product version of the team's research framework. There is **no resear
   - `RUN.Started` has `run_id`/`run_dir`; `APPLY.Planned` has `final`, `test_fqn`, `project_root`, `renamed`, `project_changed` (instead of the `W.Preview` event of the plan).
   - Tests: `ProtocolTests`, `ModelsSetupCommandTests.SetupRunsThroughTheProtocol`, E2E `GenExecutableTests.TheProtocolAsksBeforeWriting`. `CliRunner.RunWithStreamsAsync` takes a live stdin.
   - On Linux and macOS the secret store is a mode-600 file, so a test that greps `ARROW_HOME` for the key must skip `secrets/`.
-- VS Code extension, PR `ide/extension` (19/12/2026), in `extensions/vscode/`: TypeScript 5.9, esbuild, engine `^1.95`, publisher placeholder `arrow-dev` (to be replaced by Chính's Marketplace publisher).
+- VS Code extension, PR `ide/extension` (19/12/2026), in `extensions/vscode/`: TypeScript 5.9, esbuild, engine `^1.95`, publisher `arrow-team` since PR `gd8/v0.4.0-rc.1` (was the placeholder `arrow-dev`).
   - Code without vscode imports, unit tested with vitest: `protocol.ts`, `args.ts`, `project.ts`, `runState.ts`, `client.ts` (`ArrowClient` spawns `arrow … --protocol jsonl`; a `.dll` path runs through `dotnet`).
   - VS Code side: `core.ts` (`Arrow`: log channel, `run`/`read`, questions as dialogs, `askHandler`), `gen.ts` (`GenController`), `commands.ts`, `views.ts` (`RunView`, `HistoryView`), `extension.ts`.
   - Tests: `npx vitest run`; `npm run build && npm run compile:integration && npm run test:integration`, which downloads VS Code into `.vscode-test/` and needs a built solution.
@@ -254,4 +254,5 @@ It is the product version of the team's research framework. There is **no resear
   - `core.ts` sets the exec bit of `bin/arrow` on Linux/macOS. `ARROW_TEST_BUNDLED=1 npm run test:integration` tests the bundled single file instead of `arrow.path`.
   - Clean-machine check of the extension (19/12/2026, `docs/release-check.md`): Windows Sandbox and Ubuntu 24.04 in Docker, both 4/4 and `mvn test` pass. Kits outside the repo: `D:\arrow-sandbox\windows` (`arrow-test.wsb` maps the local JDK 17, Maven, Node, VS Code, `extensions/vscode` and `tests`; results in `out/`) and `D:\arrow-sandbox\linux` (Dockerfile; run with `docker run --init -e DONT_PROMPT_WSL_INSTALL=1`, since `xvfb-run` hangs as PID 1 and the VS Code CLI asks about WSL on Docker Desktop).
   - From that check (PR `post/libicu-doctor-hint`): the Linux single file needs `libicu` (documented, no invariant mode); `ErrorEntry.HintWithoutRun` (`hint_without_run`) replaces a `--resume {run_id}` hint when there is no run (`models test`, `doctor`, `setup`).
-  - Still Chính's: a Marketplace publisher (replace the placeholder `arrow-dev` in `package.json`), an Azure DevOps PAT (Marketplace › Manage), `gh secret set VSCE_PAT`.
+  - Chính created the Marketplace publisher `arrow-team` (19/12/2026). Still his: an Azure DevOps PAT (All accessible organizations, Marketplace › Manage), `gh secret set VSCE_PAT`.
+- 0.4.0-rc.1 from PR `gd8/v0.4.0-rc.1` (19/12/2026): `<Version>` 0.4.0-rc.1, publisher `arrow-team`, `repository`/`bugs`/`homepage` in the extension's `package.json`; the tag `v0.4.0-rc.1` first runs the `.vsix` step of `release.yml`.
