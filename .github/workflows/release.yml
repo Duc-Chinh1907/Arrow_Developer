@@ -116,7 +116,10 @@ jobs:
           npm version "$base" --no-git-tag-version --allow-same-version
           pre=""; [ "$base" != "$VERSION" ] && pre="--pre-release"
           npx vsce package --no-dependencies --target ${{ matrix.vscode }} $pre -o "../../dist/arrow-vscode-$VERSION-${{ matrix.vscode }}.vsix"
-          unzip -l "../../dist/arrow-vscode-$VERSION-${{ matrix.vscode }}.vsix" | grep -q "extension/bin/${{ matrix.exe }}"
+          # No unzip in Git Bash on the Windows runner (v0.4.0-rc.1 failed there); Python is on every runner.
+          py=$(command -v python || command -v python3)
+          "$py" -c 'import sys, zipfile; sys.exit(0 if sys.argv[2] in zipfile.ZipFile(sys.argv[1]).namelist() else "vsix has no " + sys.argv[2])' \
+            "../../dist/arrow-vscode-$VERSION-${{ matrix.vscode }}.vsix" "extension/bin/${{ matrix.exe }}"
 
       - name: dotnet tool package
         if: matrix.rid == 'linux-x64'
