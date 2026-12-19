@@ -131,7 +131,10 @@ Extension trả lời bằng một dòng trên stdin: `{"t":"answer","id":<id>,"
 
 - Phiên bản của `.vsix` là `<Version>` bỏ hậu tố (Marketplace chỉ nhận `x.y.z`); bản có hậu tố (`-rc.<n>`) được đóng với `--pre-release`. Tên file giữ đủ phiên bản: `arrow-vscode-<Version>-<target>.vsix`. Bước đóng gói kiểm tra `.vsix` có `extension/bin/arrow[.exe]`.
 - Mọi `.vsix` được đính vào GitHub Release.
-- Bản không có hậu tố được đưa lên VS Code Marketplace bằng job `marketplace` (`vsce publish --packagePath`, cả 3 file) với secret `VSCE_PAT`; thiếu secret thì job lỗi, GitHub Release vẫn có. Bản `-rc` chỉ có trên GitHub.
+- Bản không có hậu tố được đưa lên VS Code Marketplace bằng workflow `marketplace.yml` (`release.yml` gọi sau khi tạo GitHub Release) với secret `VSCE_PAT`. Bản `-rc` chỉ có trên GitHub.
+  - Script `tools/release/publish-marketplace.sh` lấy `.vsix` từ GitHub Release và đẩy **từng nền tảng một**: nền tảng Marketplace đã phục vụ thì bỏ qua; sau mỗi lần `vsce publish` thì chờ (tối đa 15 phút) đến khi Marketplace phục vụ nền tảng đó; nền tảng còn thiếu thì job lỗi.
+  - Khi bước này lỗi, chạy tay `marketplace.yml` (Actions › marketplace › Run workflow, nhập phiên bản): nó chỉ đẩy nền tảng còn thiếu. Không có token thì tải `.vsix` lên tay ở trang publisher (*⋯ › Update*).
+  - Lý do (0.4.0): `vsce publish` đẩy cả 3 file trong 15 giây và báo thành công cả 3, nhưng Marketplace chỉ nhận bản đầu tiên.
 - Trên Linux và macOS, extension đặt quyền chạy cho `bin/arrow` nếu thiếu (VS Code không giữ quyền của file trong `.vsix`).
 - Extension trên Marketplace là công khai. Người dùng vẫn cần JDK và Maven/Gradle trên máy; README hướng dẫn chạy `ARROW: Thiết lập` rồi `ARROW: Kiểm tra môi trường`.
 

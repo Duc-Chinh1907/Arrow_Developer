@@ -32,6 +32,13 @@ Phát hiện, đã sửa:
 - Ubuntu tối giản không có `libicu`: `arrow` dừng ngay ("Couldn't find a valid ICU package"). Máy cài VS Code thường có sẵn (thư viện của VS Code kéo theo). README và `troubleshooting.md` nay ghi cách cài.
 - `models test` và `doctor` gợi ý `arrow gen --resume {run_id}` cho lỗi gọi model: nay có gợi ý riêng khi không có run (`hint_without_run` trong `ErrorCatalog`).
 
+## 0.4.0 lên VS Code Marketplace (19/12/2026)
+
+- GitHub Release `v0.4.0` có đủ 3 `.vsix` (bản thử `v0.4.0-rc.2` đã kiểm: sha256, `Publisher="arrow-team"`, `TargetPlatform`, `bin/arrow` quyền 755 trên Linux và macOS; `.vsix` Windows cài được và `arrow.exe` chạy).
+- Job `marketplace` lần đầu bị từ chối: `Access Denied: … needs the following permission(s) on the resource /arrow-team`. Organization Azure DevOps nối với thư mục Microsoft Entra **Default Directory** (Azure DevOps đòi Azure subscription khi tạo organization), nên token đứng tên một tài khoản khác với chủ publisher (tài khoản Microsoft cá nhân). Sửa: *Organization settings › Microsoft Entra › Disconnect directory*, đăng nhập lại bằng tài khoản cá nhân (cửa sổ ẩn danh, chọn *Personal account*), tạo token mới (All accessible organizations, Marketplace › Manage, 90 ngày), kiểm bằng `npx @vscode/vsce verify-pat arrow-team`, rồi `gh secret set VSCE_PAT`.
+- Chạy lại job: `vsce` báo đã đẩy cả 3 nền tảng, nhưng Marketplace chỉ có `darwin-arm64` (cột *Works with* = 1; `win32-x64` và `linux-x64` trả 404). Chính tải tay 2 `.vsix` còn lại (*⋯ › Update*); sau đó cả 3 nền tảng tải được, và extension cài được từ Marketplace trên Windows và macOS (tìm `@id:arrow-team.arrow-vscode`; tìm "ARROW" thì extension mới đăng bị xếp xa).
+- Từ đó phần Marketplace là `marketplace.yml` + `tools/release/publish-marketplace.sh` (P12 §6): từng nền tảng một, chờ đến khi được phục vụ, bỏ qua nền tảng đã có, chạy tay được.
+
 ## Chưa làm
 
 - Máy sạch Ubuntu 24.04 (P11 §9): để sau 0.1.0. Bản linux-x64 và osx-arm64 đã chạy `--version` trên runner của chính hệ điều hành đó trong `release.yml`.

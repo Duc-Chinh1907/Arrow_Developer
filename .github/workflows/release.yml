@@ -166,25 +166,12 @@ jobs:
           pre=""; case "$VERSION" in *-*) pre="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" dist/* --title "ARROW Developer CLI $VERSION" --notes-file notes.md --verify-tag $pre
 
-  # P12 §6: the .vsix of every platform to the VS Code Marketplace, after the GitHub Release. Only for a version without a
-  # suffix; needs the secret VSCE_PAT (Azure DevOps token, scope Marketplace > Manage) of the publisher in package.json.
+  # P12 §6: the .vsix files of the GitHub Release to the VS Code Marketplace, one platform at a time (marketplace.yml),
+  # only for a version without a suffix. marketplace.yml can also be run by hand when this job failed.
   marketplace:
     needs: [version, release]
     if: ${{ !contains(needs.version.outputs.version, '-') }}
-    runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      VSCE_PAT: ${{ secrets.VSCE_PAT }}
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: dist-*
-          path: dist
-          merge-multiple: true
-
-      - name: Publish to the VS Code Marketplace
-        shell: bash
-        run: |
-          if [ -z "$VSCE_PAT" ]; then echo "::error::the secret VSCE_PAT is not set; the .vsix files are on the GitHub Release"; exit 1; fi
-          ls dist/arrow-vscode-$VERSION-*.vsix
-          npx --yes @vscode/vsce@3 publish --packagePath dist/arrow-vscode-$VERSION-*.vsix
+    uses: ./.github/workflows/marketplace.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
