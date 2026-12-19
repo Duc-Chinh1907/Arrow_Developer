@@ -1,0 +1,191 @@
+{
+  "name": "arrow-vscode",
+  "displayName": "ARROW: Java Unit Test bằng LLM",
+  "description": "Sinh unit test Java bằng LLM, xác minh trên build thật (Maven/Gradle), tự sửa và đo coverage, mutation, test smell.",
+  "version": "0.4.0",
+  "publisher": "arrow-dev",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Testing",
+    "Programming Languages",
+    "Machine Learning"
+  ],
+  "keywords": [
+    "java",
+    "unit test",
+    "junit",
+    "testng",
+    "llm",
+    "maven",
+    "gradle"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:java",
+    "workspaceContains:**/pom.xml",
+    "workspaceContains:**/build.gradle",
+    "workspaceContains:**/build.gradle.kts"
+  ],
+  "contributes": {
+    "commands": [
+      { "command": "arrow.gen", "title": "Sinh test cho class…", "category": "ARROW", "icon": "$(beaker)" },
+      { "command": "arrow.genFile", "title": "Sinh test cho class này", "category": "ARROW", "icon": "$(beaker)" },
+      { "command": "arrow.genFileWithOptions", "title": "Sinh test cho class này (tuỳ chọn…)", "category": "ARROW" },
+      { "command": "arrow.genFiles", "title": "ARROW: Sinh test" },
+      { "command": "arrow.genPackage", "title": "ARROW: Sinh test cho cả package" },
+      { "command": "arrow.genRepo", "title": "Sinh test từ repo GitHub…", "category": "ARROW" },
+      { "command": "arrow.cancel", "title": "Huỷ lần chạy hiện tại", "category": "ARROW", "icon": "$(debug-stop)" },
+      { "command": "arrow.inspect", "title": "Phân tích project và class này", "category": "ARROW" },
+      { "command": "arrow.setup", "title": "Thiết lập", "category": "ARROW" },
+      { "command": "arrow.doctor", "title": "Kiểm tra môi trường", "category": "ARROW" },
+      { "command": "arrow.models", "title": "Chọn model…", "category": "ARROW" },
+      { "command": "arrow.models.add", "title": "Thêm model", "category": "ARROW" },
+      { "command": "arrow.models.test", "title": "Thử model", "category": "ARROW" },
+      { "command": "arrow.secrets", "title": "Khoá API…", "category": "ARROW" },
+      { "command": "arrow.config", "title": "Cấu hình…", "category": "ARROW" },
+      { "command": "arrow.config.open", "title": "Mở config.json", "category": "ARROW" },
+      { "command": "arrow.tools", "title": "Công cụ đo (JaCoCo, PIT, tsDetect)…", "category": "ARROW" },
+      { "command": "arrow.prompts", "title": "Prompt…", "category": "ARROW" },
+      { "command": "arrow.prompts.export", "title": "Xuất prompt ra thư mục", "category": "ARROW" },
+      { "command": "arrow.showOutput", "title": "Hiện log", "category": "ARROW", "icon": "$(output)" },
+      { "command": "arrow.history.refresh", "title": "Làm mới", "category": "ARROW", "icon": "$(refresh)" },
+      { "command": "arrow.history.openFinal", "title": "Mở bộ test", "icon": "$(go-to-file)" },
+      { "command": "arrow.history.openFile", "title": "Mở file" },
+      { "command": "arrow.history.openRunFolder", "title": "Mở thư mục run", "icon": "$(folder-opened)" },
+      { "command": "arrow.history.resume", "title": "Chạy tiếp run này", "icon": "$(debug-continue)" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "arrow.genFile", "when": "editorLangId == java" },
+        { "command": "arrow.genFileWithOptions", "when": "editorLangId == java" },
+        { "command": "arrow.inspect", "when": "editorLangId == java" },
+        { "command": "arrow.genFiles", "when": "false" },
+        { "command": "arrow.genPackage", "when": "false" },
+        { "command": "arrow.cancel", "when": "arrow.running" },
+        { "command": "arrow.history.openFinal", "when": "false" },
+        { "command": "arrow.history.openFile", "when": "false" },
+        { "command": "arrow.history.openRunFolder", "when": "false" },
+        { "command": "arrow.history.resume", "when": "false" }
+      ],
+      "explorer/context": [
+        { "command": "arrow.genFiles", "when": "resourceExtname == .java", "group": "arrow@1" },
+        { "command": "arrow.genPackage", "when": "explorerResourceIsFolder", "group": "arrow@2" }
+      ],
+      "editor/context": [
+        { "command": "arrow.genFile", "when": "editorLangId == java", "group": "arrow@1" },
+        { "command": "arrow.genFileWithOptions", "when": "editorLangId == java", "group": "arrow@2" }
+      ],
+      "view/title": [
+        { "command": "arrow.cancel", "when": "view == arrow.run && arrow.running", "group": "navigation@1" },
+        { "command": "arrow.showOutput", "when": "view == arrow.run", "group": "navigation@2" },
+        { "command": "arrow.gen", "when": "view == arrow.run", "group": "navigation@0" },
+        { "command": "arrow.history.refresh", "when": "view == arrow.history", "group": "navigation" }
+      ],
+      "view/item/context": [
+        { "command": "arrow.history.resume", "when": "view == arrow.history && viewItem == run-unfinished", "group": "inline" },
+        { "command": "arrow.history.openRunFolder", "when": "view == arrow.history && viewItem =~ /^run/", "group": "inline" },
+        { "command": "arrow.history.openFinal", "when": "view == arrow.history && viewItem == target", "group": "inline" }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "arrow", "title": "ARROW", "icon": "media/arrow.svg" }
+      ]
+    },
+    "views": {
+      "arrow": [
+        { "id": "arrow.run", "name": "Run hiện tại" },
+        { "id": "arrow.history", "name": "Lịch sử" }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "arrow.run",
+        "contents": "Chưa có lần chạy nào.\n[Sinh test cho class…](command:arrow.gen)\nHoặc mở một class Java và bấm \"ARROW: Sinh test\" phía trên class.\n[Thiết lập](command:arrow.setup) · [Kiểm tra môi trường](command:arrow.doctor)"
+      }
+    ],
+    "configuration": {
+      "title": "ARROW",
+      "properties": {
+        "arrow.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Đường dẫn file thực thi `arrow` (hoặc `Arrow.Cli.dll`). Để trống thì dùng bản đi kèm extension."
+        },
+        "arrow.home": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Thư mục dữ liệu của ARROW (`--home`). Để trống thì dùng `ARROW_HOME` hoặc thư mục mặc định, chung với CLI."
+        },
+        "arrow.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hiện \"ARROW: Sinh test\" phía trên mỗi class trong src/main/java."
+        },
+        "arrow.gen.model": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Model dùng khi sinh test (`--model`). Để trống thì dùng model mặc định của ARROW."
+        },
+        "arrow.gen.rounds": {
+          "type": ["integer", "null"],
+          "default": null,
+          "minimum": 1,
+          "maximum": 12,
+          "markdownDescription": "Số vòng sửa tối đa (`--rounds`, 1–12). Để trống thì theo cấu hình ARROW (mặc định 5)."
+        },
+        "arrow.gen.noMetrics": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Không đo chất lượng (`--no-metrics`)."
+        },
+        "arrow.gen.noPit": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Không đo mutation bằng PIT (`--no-pit`), bước đo lâu nhất."
+        },
+        "arrow.gen.coverage": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["statement", "branch", "condition", "multiple", "mcdc", "path", "loop", "ep", "bva"]
+          },
+          "default": [],
+          "markdownDescription": "Tiêu chí phủ yêu cầu model nhắm tới (`--coverage`). Để trống thì không yêu cầu."
+        },
+        "arrow.gen.jobs": {
+          "type": ["integer", "null"],
+          "default": null,
+          "minimum": 1,
+          "maximum": 8,
+          "markdownDescription": "Số class chạy song song (`--jobs`, 1–8). Để trống thì theo cấu hình ARROW."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:integration": "node out/test/integration/runTest.js",
+    "compile:integration": "tsc -p tsconfig.integration.json",
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.95.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.0",
+    "mocha": "^11.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

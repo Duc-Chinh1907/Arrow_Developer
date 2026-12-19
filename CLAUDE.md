@@ -240,3 +240,11 @@ It is the product version of the team's research framework. There is **no resear
   - `{"t":"cancel"}` cancels the linked token of `CliApp.Execute`.
   - `RUN.Started` has `run_id`/`run_dir`; `APPLY.Planned` has `final`, `test_fqn`, `project_root`, `renamed`, `project_changed` (instead of the `W.Preview` event of the plan).
   - Tests: `ProtocolTests`, `ModelsSetupCommandTests.SetupRunsThroughTheProtocol`, E2E `GenExecutableTests.TheProtocolAsksBeforeWriting`. `CliRunner.RunWithStreamsAsync` takes a live stdin.
+  - On Linux and macOS the secret store is a mode-600 file, so a test that greps `ARROW_HOME` for the key must skip `secrets/`.
+- VS Code extension, PR `ide/extension` (19/12/2026), in `extensions/vscode/`: TypeScript 5.9, esbuild, engine `^1.95`, publisher placeholder `arrow-dev` (to be replaced by Chính's Marketplace publisher).
+  - Code without vscode imports, unit tested with vitest: `protocol.ts`, `args.ts`, `project.ts`, `runState.ts`, `client.ts` (`ArrowClient` spawns `arrow … --protocol jsonl`; a `.dll` path runs through `dotnet`).
+  - VS Code side: `core.ts` (`Arrow`: log channel, `run`/`read`, questions as dialogs, `askHandler`), `gen.ts` (`GenController`), `commands.ts`, `views.ts` (`RunView`, `HistoryView`), `extension.ts`.
+  - Tests: `npx vitest run`; `npm run build && npm run compile:integration && npm run test:integration`, which downloads VS Code into `.vscode-test/` and needs a built solution.
+    - Tests pick the **newest** `Arrow.Cli.dll` (Debug or Release): an old Release build without `--protocol` failed them.
+    - CI runs both on Ubuntu inside `build-test`, the integration test under `xvfb-run`.
+  - F5 in `extensions/vscode` (`.vscode/launch.json`): set `arrow.path` to the Debug `Arrow.Cli.dll` until `bin/` holds the single file (PR `ide/release`).

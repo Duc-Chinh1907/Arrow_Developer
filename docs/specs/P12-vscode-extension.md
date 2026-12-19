@@ -150,6 +150,12 @@ Extension trả lời bằng một dòng trên stdin: `{"t":"answer","id":<id>,"
 
 **E2E (`GenExecutableTests.TheProtocolAsksBeforeWriting`):** file thực thi thật với model giả trên `maven-verify-junit4`; trả lời Ghi thì có file, Không ghi thì không.
 
-**Extension:**
-- unit test cho phần tách JSON Lines, cách ghép tham số và cách đổi `ask` thành giao diện;
-- một integration test bằng `@vscode/test-electron` chạy file thực thi thật với model giả.
+**Extension (`extensions/vscode/test/`):**
+- `unit/pure.test.ts` (vitest): tách dòng, đọc `hello`, ghép tham số `gen`, tìm project root và package, tìm class trong file, trạng thái run dựng lại từ event.
+- `unit/client.test.ts` (vitest):
+  - `ArrowClient` với một `arrow` giả viết bằng Node: trả lời câu hỏi theo thứ tự, huỷ, giữ dòng lỗi, từ chối CLI cũ hoặc khác MAJOR;
+  - với CLI thật (bản build mới nhất), nếu đã build: đọc kết quả, và lưu khoá qua câu hỏi `secret`.
+- `integration/` (`@vscode/test-electron`, chạy trên CI Ubuntu dưới `xvfb`): VS Code thật mở bản sao `maven-verify-junit4` với model giả.
+  - Extension được kích hoạt và có đủ lệnh; CodeLens hiện trên class; `config.open` đọc được cấu hình qua CLI.
+  - `arrow.genFile` chạy hết: có diff xem trước, câu hỏi ghi nhận "Có", và file `_ArrowTest` được ghi.
+  - Hộp thoại được thay bằng `ArrowApi.setAskHandler`, giá trị mà `activate` trả về, chỉ để test dùng.

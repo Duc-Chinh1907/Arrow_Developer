@@ -140,6 +140,29 @@ jobs:
           --filter-trait "Category=E2E"
           --ignore-exit-code 8 --report-xunit-trx --results-directory TestResults/e2e
 
+      # P12 §7: the VS Code extension, on the CLI just built (its tests pick the newest Arrow.Cli.dll). Node comes with the runner.
+      - name: Extension (typecheck, unit tests, package)
+        if: runner.os == 'Linux'
+        working-directory: extensions/vscode
+        shell: bash
+        run: |
+          node --version
+          npm ci --no-audit --no-fund
+          npx tsc --noEmit
+          npx vitest run
+          node esbuild.mjs --production
+          npx vsce package --no-dependencies -o "$RUNNER_TEMP/arrow-vscode.vsix"
+
+      # A real VS Code under xvfb: activation, CodeLens, and gen with the fake model on maven-verify-junit4 up to the written file.
+      - name: Extension (VS Code integration test)
+        if: runner.os == 'Linux'
+        working-directory: extensions/vscode
+        shell: bash
+        run: |
+          npm run build
+          npm run compile:integration
+          xvfb-run -a npm run test:integration
+
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7

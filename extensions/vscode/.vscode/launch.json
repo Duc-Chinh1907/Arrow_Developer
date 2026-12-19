@@ -1,0 +1,15 @@
+{
+  // F5: a VS Code window with the extension. Set "arrow.path" in that window to src/Arrow.Cli/bin/Debug/net10.0/Arrow.Cli.dll
+  // (after dotnet build ARROW.slnx) until the release puts the single-file arrow into bin/.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ARROW extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
+      "outFiles": ["${workspaceFolder}/dist/**/*.js"],
+      "preLaunchTask": "npm: build"
+    }
+  ]
+}
