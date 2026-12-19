@@ -1,0 +1,15 @@
+# Only dist/, bin/, media/, package.json, README.md, CHANGELOG.md and LICENSE go into the .vsix.
+src/**
+test/**
+out/**
+node_modules/**
+coverage/**
+**/*.map
+**/*.ts
+tsconfig*.json
+esbuild.mjs
+vitest.config.*
+.vscode-test/**
+*.vsix
+.gitignore
+.vscode/**
