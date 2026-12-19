@@ -24,7 +24,7 @@ It is the product version of the team's research framework. There is **no resear
 
 - `docs/PLAN_CODE.vi.md`: the plan, phases GĐ0–GĐ8 done one after another. **Follow it.**
 - `docs/ARCHITECTURE.vi.md`: overview of the 4 blocks and the 3 layers.
-- `docs/specs/P00…P11`: the product specs, each standalone.
+- `docs/specs/P00…P12`: the product specs, each standalone.
 - `docs/reference/00…05` (`Rxx`): the team's algorithm specs.
   - Precedence: P-spec wins on product matters (input, UI, storage); R-spec wins on algorithms unless the P-spec says "khác R".
   - `reference/` is a **verbatim copy** of `D:\Ky9\DoAn\ReportDoAn\ARROW_Developer\docs\0*.md`, which Chính edits. When he says a team spec changed:
@@ -76,6 +76,10 @@ It is the product version of the team's research framework. There is **no resear
 - Decided 15/12/2026 (Chính): end users may replace ARROW's prompts with `arrow prompts list|show|export|set|reset` (P02 §3.6, `PromptsUseCase`), on top of `prompts.override_dir`.
   - Required placeholders only (`PromptTemplateStore.RequiredPlaceholders`): `cut_source`; for repair also `test_source` and `error_block`; `coverage_criteria`. Missing or unknown ones are `B2_TEMPLATE_INVALID`; leaving out the others is a warning. This replaced "the same set as the embedded file".
   - `set` writes into `ARROW_HOME/prompts` unless `prompts.override_dir` is set; `reset` never deletes files outside `ARROW_HOME/prompts`. `run.json` `prompts_custom`.
+- Decided 19/12/2026 (Chính), reopening "IDE extension out of scope": a **VS Code extension** for end users, on the VS Code Marketplace, done by 23/12/2026 (defence 24/12). Spec P12; plan in PRs `ide/protocol`, `ide/extension`, `ide/release`.
+  - The extension is a thin TypeScript shell in `extensions/vscode/` that runs the bundled single-file `arrow` with the hidden global option `--protocol jsonl` (P12 §3); it never repeats the work of the blocks.
+  - It covers every end-user command and option, **not** `--c0*`, `repair.mechanism` or `prompts.strategy`.
+  - One platform-specific `.vsix` per rid (`win32-x64`, `linux-x64`, `darwin-arm64`), attached to the GitHub Release; versions without a suffix go to the Marketplace with the secret `VSCE_PAT`. The listing is public although the repo is private.
 - Nothing is open for the team review any more.
 
 ## Secrets
@@ -229,3 +233,10 @@ It is the product version of the team's research framework. There is **no resear
   - Not done, to decide after TN: a hanging test as a test outcome instead of INFRA (L01–L05), an embedded-DB hint in the prompt (B01–B05).
   - Merged as PR #52; synced to the team repo as its PR #14.
 - 0.3.0 released from PR `gd8/v0.3.0` with the tag `v0.3.0` (11/12/2026): `prompts.strategy`, confirmed regressions, `team-v1` prompts, `repair.mechanism`, 12 rounds, `--c0`, and the changes of PR #52.
+- VS Code extension (P12), PR `ide/protocol` (19/12/2026): `--protocol jsonl` in `src/Arrow.Cli/Protocol/`.
+  - `ProtocolChannel` reads stdin on a background thread; an answer may come before its question; after the end of stdin every question gets null.
+  - `ProtocolRenderer` (`RenderMode.Protocol`), `ProtocolConfirmation`, `ProtocolWizardPrompter`, `ProtocolEventSink`.
+  - Commands test `renderer.IsStructured()` (JSON or protocol) instead of `Mode == Json`, and `context.CanPrompt` instead of `HasKeyboard`.
+  - `{"t":"cancel"}` cancels the linked token of `CliApp.Execute`.
+  - `RUN.Started` has `run_id`/`run_dir`; `APPLY.Planned` has `final`, `test_fqn`, `project_root`, `renamed`, `project_changed` (instead of the `W.Preview` event of the plan).
+  - Tests: `ProtocolTests`, `ModelsSetupCommandTests.SetupRunsThroughTheProtocol`, E2E `GenExecutableTests.TheProtocolAsksBeforeWriting`. `CliRunner.RunWithStreamsAsync` takes a live stdin.

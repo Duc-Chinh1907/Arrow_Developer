@@ -263,7 +263,8 @@ public sealed class GenerateTestsUseCase(
 
         Directory.CreateDirectory(work);
         var run = new RunContext(id, home.Root, work, handle, new RunProgress(runs, handle, progress));
-        Report(run, ArrowEventTypes.RunStarted, null, "arrow " + string.Join(' ', command));
+        // run_id and run_dir let the VS Code extension open the files of the run while it goes on (P12 §3.2).
+        Report(run, ArrowEventTypes.RunStarted, null, "arrow " + string.Join(' ', command), ("run_id", id), ("run_dir", handle.Root));
 
         var state = new RunState(runs, handle, info);
         ProjectWorkspace? workspace = null;

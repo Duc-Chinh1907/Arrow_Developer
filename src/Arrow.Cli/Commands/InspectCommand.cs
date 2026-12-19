@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using Arrow.Business;
 using Arrow.Business.UseCases;
+using Arrow.Cli.Protocol;
 using Arrow.Cli.Rendering;
 using Arrow.Common;
 using Arrow.Common.Analysis;
@@ -52,13 +53,13 @@ internal static class InspectCommand
             target,
             command,
             repo is null ? target.Location : context.ProjectRoot,
-            new EventPrinter(context.Renderer, context.Globals.Verbose),
+            context.Globals.Protocol ? new ProtocolEventSink(context.Get<ProtocolChannel>()) : new EventPrinter(context.Renderer, context.Globals.Verbose),
             context.Get<IConfirmation>(),
             ct,
             freshBaseline).ConfigureAwait(false);
 
         context.Renderer.Json(new { run_id = result.RunId, run_dir = result.RunDir, outcome = result.Outcome, analysis = result.Analysis, suggestions = result.Suggestions, warnings = result.Warnings });
-        if (context.Renderer.Mode != RenderMode.Json)
+        if (!context.Renderer.IsStructured())
         {
             Print(context, result);
         }

@@ -6,7 +6,7 @@
 >
 > **Căn cứ:**
 > - [ARCHITECTURE.vi.md](ARCHITECTURE.vi.md);
-> - spec sản phẩm `specs/P00…P11`;
+> - spec sản phẩm `specs/P00…P12` (P12 thêm 19/12/2026);
 > - thuật toán của 4 khối theo spec nhóm `reference/01…05` (ký hiệu `Rxx`).
 >
 > **Đã chốt:**

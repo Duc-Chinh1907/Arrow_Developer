@@ -257,6 +257,26 @@ public class ModelsSetupCommandTests
         Assert.Contains("[OK] git", run.Out, StringComparison.Ordinal);
     }
 
+    // P12 §3.3: the VS Code extension runs the same wizard through --protocol jsonl, without a keyboard.
+    [Fact]
+    public async Task SetupRunsThroughTheProtocol()
+    {
+        var models = new FakeModels();
+        using var cli = Cli(models);
+        object[] answers = [1, "https://api.teamorouter.com/v1", "teamo", "sk-test-SECRET-123", "gpt-4.1-mini", "gpt-x", "0.4,1.6", "gpt-4.1-mini", true, true, true, 0, true];
+        var stdin = string.Concat(answers.Select((a, i) => $$"""{"t":"answer","id":{{i + 1}},"value":{{System.Text.Json.JsonSerializer.Serialize(a)}}}""" + "\n"));
+
+        var run = await cli.RunWithInputAsync(stdin, "setup", "--protocol", "jsonl");
+
+        Assert.True(run.ExitCode == 0, run.All);
+        var asks = run.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)
+            .Where(l => l.GetProperty("t").GetString() == "ask").Select(l => l.GetProperty("kind").GetString()).ToList();
+        Assert.Equal(["select", "text", "text", "secret", "text", "text", "text", "text", "confirm", "confirm", "confirm", "select", "confirm"], asks);
+        Assert.Equal("sk-test-SECRET-123", models.Saved!.ApiKey!.Reveal());
+        Assert.Equal(("gpt-x", "https://api.teamorouter.com/v1"), (models.Saved.ModelName, models.Saved.BaseUrl));
+        Assert.DoesNotContain("SECRET", run.All, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task SetupWithOllamaNeedsNoKeyAndSaysTheCodeStaysOnTheMachine()
     {

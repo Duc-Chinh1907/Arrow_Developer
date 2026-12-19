@@ -17,6 +17,9 @@ public enum RenderMode
 
     /// <summary>stdout carries one JSON object only; messages go to stderr as plain text.</summary>
     Json,
+
+    /// <summary><c>--protocol jsonl</c> (P12 §3): stdout carries JSON Lines only, for the VS Code extension.</summary>
+    Protocol,
 }
 
 /// <summary>Everything a command prints goes through here, so the three modes stay consistent.</summary>
@@ -58,6 +61,11 @@ public interface IRenderer
 /// <summary>Picks the mode (P08 §3.1).</summary>
 public static class RenderModes
 {
+    /// <summary>
+    /// True in JSON and protocol mode: the command sends its result object (<see cref="IRenderer.Json"/>) and skips the text summary.
+    /// </summary>
+    public static bool IsStructured(this IRenderer renderer) => renderer.Mode is RenderMode.Json or RenderMode.Protocol;
+
     public static RenderMode Select(bool plain, bool json, bool outputRedirected, string? noColor, ColorMode color) =>
         json ? RenderMode.Json
         : plain || !string.IsNullOrEmpty(noColor) || color == ColorMode.Never ? RenderMode.Plain

@@ -45,6 +45,15 @@ public sealed class CliRunner : IDisposable
         return new CliRun(exit, output.ToString(), error.ToString());
     }
 
+    /// <summary>Runs with streams the test controls, e.g. a stdin that waits for lines written during the run (<c>--protocol</c>).</summary>
+    public async Task<CliRun> RunWithStreamsAsync(TextReader input, TextWriter output, params string[] args)
+    {
+        using var error = new StringWriter();
+        var console = new CliConsole(input, output, error, IsInputRedirected: !Interactive, IsOutputRedirected: true, Environment, Project);
+        var exit = await new CliApp(console, (c, g) => CompositionRoot.Build(c, g, Services)).RunAsync([.. args, "--home", Home], TestContext.Current.CancellationToken);
+        return new CliRun(exit, output.ToString() ?? "", error.ToString());
+    }
+
     /// <summary>Every file under <c>ARROW_HOME</c>, with its text.</summary>
     public IEnumerable<(string Path, string Text)> Files() =>
         Directory.GetFiles(Home, "*", SearchOption.AllDirectories).Select(f => (f, File.ReadAllText(f)));

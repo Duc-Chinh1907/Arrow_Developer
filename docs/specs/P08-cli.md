@@ -42,7 +42,8 @@
 - `--plain`, `--json`;
 - `--verbose`/`-v`;
 - `--yes`/`-y`;
-- `--home <dir>` (ghi đè `ARROW_HOME`).
+- `--home <dir>` (ghi đè `ARROW_HOME`);
+- `--protocol jsonl`: **ẩn** khỏi help, chỉ extension VS Code dùng (thêm 19/12/2026, P12 §3).
 
 ### 2.2 `arrow gen`
 
@@ -202,6 +203,7 @@ c0    -    COMPILE · cannot find symbol | method   -                  checkpoin
 | `rich` | stdout là terminal, không có `NO_COLOR`, `ui.color` ≠ `never`, không có `--plain` | Màu, ký hiệu `✓ ✗ ▶ ! ·`, spinner cho bước đang chạy, bảng có khung |
 | `plain` | Ngược lại, hoặc khi có `--plain` | Không màu, không spinner, ký hiệu ASCII `[OK] [X] [>] [!]`, mỗi sự kiện một dòng có giờ ở đầu |
 | `json` | `--json` | stdout **chỉ** có một đối tượng JSON khi kết thúc (Mục 7). Tiến độ in dạng `plain` ra **stderr** |
+| `protocol` | `--protocol jsonl` | stdout chỉ có dòng JSON: event, log, câu hỏi, kết quả; câu trả lời đọc từ stdin (P12 §3) |
 
 Trên Windows, khi khởi động: đặt `Console.OutputEncoding = UTF8` và bật Virtual Terminal Processing. Nếu không bật được thì tự chuyển sang `plain`.
 

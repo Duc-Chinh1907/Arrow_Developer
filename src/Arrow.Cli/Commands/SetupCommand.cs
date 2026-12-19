@@ -30,7 +30,7 @@ internal static class SetupCommand
 
     public static async Task<int> RunAsync(CommandContext context, CancellationToken ct)
     {
-        if (!context.Console.HasKeyboard || context.Renderer.Mode == Rendering.RenderMode.Json)
+        if (!context.CanPrompt)
         {
             throw new ArrowException(ErrorCodes.CliNoTty, "arrow setup cần bàn phím. Không có bàn phím thì dùng: arrow config set llm.providers.<tên> '<json>', arrow config set llm.models.<tên> '<json>', arrow config set llm.default_model <tên> và arrow secrets set <tên> --stdin");
         }
@@ -115,7 +115,7 @@ internal static class SetupCommand
     /// </summary>
     public static async Task<int?> OfferFirstRunAsync(CommandContext context, CancellationToken ct)
     {
-        if (!context.Console.HasKeyboard || context.Renderer.Mode == Rendering.RenderMode.Json || context.Globals.Yes
+        if (!context.CanPrompt || context.Globals.Yes
             || File.Exists(context.Get<ConfigUseCase>().Paths(context.ProjectRoot).UserFile))
         {
             return null;

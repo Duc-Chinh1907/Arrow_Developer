@@ -114,6 +114,33 @@ public sealed class GenExecutableTests : IDisposable
         Assert.Equal(firstContent, await File.ReadAllTextAsync(written, TestContext.Current.CancellationToken));
     }
 
+    // P12 §3: the VS Code extension's view of the same run. Every stdout line is JSON; APPLY.Planned names final.java before the
+    // write question, and the answer on stdin decides the write.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheProtocolAsksBeforeWriting(bool write)
+    {
+        await ConfigureAsync();
+        var stdin = $$"""{"t":"answer","id":1,"value":{{(write ? "true" : "false")}}}""" + "\n";
+
+        var run = await Arrow(Scenario("valid-at-c0"), stdin, "gen", "PriceCalculator", "--project", _project.Root, "--no-metrics", "--protocol", "jsonl");
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        // Output holds stdout and stderr; both must be protocol lines only.
+        var lines = run.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonDocument.Parse(l).RootElement.Clone()).ToList();
+        Assert.Equal("hello", lines[0].GetProperty("t").GetString());
+        var planned = lines.FindIndex(l => l.GetProperty("t").GetString() == "event" && l.GetProperty("type").GetString() == "APPLY.Planned");
+        var ask = lines.FindIndex(l => l.GetProperty("t").GetString() == "ask");
+        Assert.True(planned >= 0 && planned < ask, run.Output);
+        var final = lines[planned].GetProperty("data").GetProperty("final").GetString()!;
+        Assert.Contains("public class PriceCalculator_ArrowTest", await File.ReadAllTextAsync(final, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+
+        var result = lines.Single(l => l.GetProperty("t").GetString() == "result").GetProperty("value");
+        Assert.Equal("VALID", result.GetProperty("targets")[0].GetProperty("result").GetString());
+        Assert.Equal(write, Files().Contains("PriceCalculator_ArrowTest.java"));
+    }
+
     // P04 §12, P11 §3.3: the chain of R03 §14.5 through the executable.
     [Fact]
     public async Task TheChainOfSection14_5EndsValidInRoundFive()
