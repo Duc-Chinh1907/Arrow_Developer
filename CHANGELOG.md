@@ -2,7 +2,9 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
-## [Chưa phát hành]
+## [0.4.0-rc.1] - 2026-12-19
+
+Bản chạy thử của 0.4.0, để kiểm bước đóng `.vsix` của `release.yml`. Extension VS Code có trên GitHub Release (một `.vsix` cho mỗi nền tảng, cài bằng *Extensions › … › Install from VSIX…*), chưa lên Marketplace.
 
 ### Thêm
 
