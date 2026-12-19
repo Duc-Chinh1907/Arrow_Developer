@@ -48,6 +48,10 @@ public sealed partial class TroubleshootingDocTests
 
         `cmd` cũ dùng bảng mã của Windows, không phải UTF-8. Chạy `chcp 65001` một lần trong cửa sổ đó, hoặc dùng Windows Terminal hay PowerShell 7, vốn hiện đúng sẵn.
 
+        ### Linux: `arrow` dừng ngay với "Couldn't find a valid ICU package"
+
+        `arrow` cần thư viện ICU của hệ thống. Máy Linux có giao diện (và máy cài VS Code) thường đã có; bản Linux tối giản, container hoặc server có thể thiếu. Cài gói `libicu` của bản phân phối: `sudo apt install libicu-dev` (Debian, Ubuntu), `sudo dnf install libicu` (Fedora, RHEL), `sudo apk add icu-libs` (Alpine).
+
         ### macOS báo "cannot be opened because the developer cannot be verified"
 
         File tải về bị gắn cờ quarantine. Chạy `xattr -d com.apple.quarantine ./arrow` trong thư mục giải nén.
@@ -99,6 +103,11 @@ public sealed partial class TroubleshootingDocTests
                 if (entry.Hint is { Length: > 0 } hint)
                 {
                     text.Append($"**Cách sửa:** {Show(hint)}\n\n");
+                }
+
+                if (entry.HintWithoutRun is { Length: > 0 } outside)
+                {
+                    text.Append($"**Ngoài một run** (`arrow models test`, `arrow doctor`, `arrow setup`): {Show(outside)}\n\n");
                 }
             }
         }

@@ -77,11 +77,13 @@
   },
   "B2_LLM_UNAVAILABLE": {
     "message": "Could not reach the model: the network or the provider is failing.",
-    "hint": "Try again later with \"arrow gen --resume {run_id}\"."
+    "hint": "Try again later with \"arrow gen --resume {run_id}\".",
+    "hint_without_run": "Check the network and the provider's base_url, then try again with \"arrow models test\"."
   },
   "B2_LLM_CONFIG": {
     "message": "The model configuration does not work (key, account, base_url, model_id or parameters).",
-    "hint": "Check it with \"arrow models test\", then continue with \"arrow gen --resume {run_id}\"."
+    "hint": "Check it with \"arrow models test\", then continue with \"arrow gen --resume {run_id}\".",
+    "hint_without_run": "Check the key (\"arrow secrets list\"), base_url and model_id (\"arrow models\"), then try again with \"arrow models test\"."
   },
   "B2_WRONG_MODEL": {
     "message": "The endpoint answered with another model: {actual} instead of {expected}.",

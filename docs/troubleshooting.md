@@ -20,6 +20,10 @@ Bản chạy độc lập chưa được ký mã. Chọn **More info → Run any
 
 `cmd` cũ dùng bảng mã của Windows, không phải UTF-8. Chạy `chcp 65001` một lần trong cửa sổ đó, hoặc dùng Windows Terminal hay PowerShell 7, vốn hiện đúng sẵn.
 
+### Linux: `arrow` dừng ngay với "Couldn't find a valid ICU package"
+
+`arrow` cần thư viện ICU của hệ thống. Máy Linux có giao diện (và máy cài VS Code) thường đã có; bản Linux tối giản, container hoặc server có thể thiếu. Cài gói `libicu` của bản phân phối: `sudo apt install libicu-dev` (Debian, Ubuntu), `sudo dnf install libicu` (Fedora, RHEL), `sudo apk add icu-libs` (Alpine).
+
 ### macOS báo "cannot be opened because the developer cannot be verified"
 
 File tải về bị gắn cờ quarantine. Chạy `xattr -d com.apple.quarantine ./arrow` trong thư mục giải nén.
@@ -161,11 +165,15 @@ Lỗi khi gọi nhà cung cấp LLM hoặc khi câu trả lời không dùng đ�
 
 **Cách sửa:** Chạy lại sau bằng "arrow gen --resume `<run_id>`".
 
+**Ngoài một run** (`arrow models test`, `arrow doctor`, `arrow setup`): Kiểm tra mạng và base_url của nhà cung cấp, rồi thử lại bằng "arrow models test".
+
 ### `B2_LLM_CONFIG`
 
 **Nguyên nhân:** Cấu hình model không dùng được (khoá, tài khoản, base_url, model_id hoặc tham số).
 
 **Cách sửa:** Kiểm tra cấu hình bằng "arrow models test", rồi chạy tiếp bằng "arrow gen --resume `<run_id>`".
+
+**Ngoài một run** (`arrow models test`, `arrow doctor`, `arrow setup`): Kiểm tra khoá ("arrow secrets list"), base_url và model_id ("arrow models"), rồi thử lại bằng "arrow models test".
 
 ### `B2_WRONG_MODEL`
 

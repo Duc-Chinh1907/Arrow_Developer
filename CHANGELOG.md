@@ -20,6 +20,8 @@
 
 ### Sửa
 
+- Lỗi gọi model trong `arrow models test`, `arrow doctor` và `arrow setup` không còn gợi ý `arrow gen --resume {run_id}` (không có run nào để chạy tiếp); nay gợi ý kiểm tra mạng, khoá, `base_url`, `model_id` rồi chạy lại `arrow models test`.
+- README và trang xử lý sự cố ghi rõ: trên Linux `arrow` cần thư viện ICU (`libicu`); bản Linux tối giản thiếu nó thì `arrow` dừng ngay khi chạy.
 - Class không khai báo `package` không còn bị báo `B4_JACOCO_FAILED`; JaCoCo đo được như class khác.
 
 ## [0.3.0] - 2026-12-11

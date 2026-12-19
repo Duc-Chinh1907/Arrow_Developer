@@ -123,6 +123,24 @@ public class ErrorCatalogTests
         Assert.Contains("{run_id}", ErrorCatalog.For("vi").Describe(ErrorCodes.B2TokenBudget).Hint, StringComparison.Ordinal);
     }
 
+    // Clean-machine check (19/12/2026): "arrow models test" and "doctor" printed "arrow gen --resume {run_id}" for a model error.
+    [Theory]
+    [InlineData("vi")]
+    [InlineData("en")]
+    public void AModelErrorOutsideARunHasItsOwnHint(string language)
+    {
+        foreach (var code in new[] { ErrorCodes.B2LlmUnavailable, ErrorCodes.B2LlmConfig })
+        {
+            var outside = ErrorCatalog.For(language).Describe(code, "x").Hint!;
+            Assert.Contains("arrow models test", outside, StringComparison.Ordinal);
+            Assert.DoesNotContain("--resume", outside, StringComparison.Ordinal);
+            Assert.Empty(ErrorCatalog.Placeholders(outside));
+
+            Assert.Contains("--resume 20261219-1200-abcd", ErrorCatalog.For(language).With("run_id", "20261219-1200-abcd").Describe(code, "x").Hint, StringComparison.Ordinal);
+            Assert.Contains("--resume r1", ErrorCatalog.For(language).Describe(code, args: new Dictionary<string, string> { ["run_id"] = "r1" }).Hint, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void ErrorInfoUsesTheResultJsonShape()
     {
